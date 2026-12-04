@@ -80,12 +80,12 @@ is shaped this way, is [`docs/security.md`](docs/security.md).
   call you join on the SFU (the whole call moves, so nobody in it learns
   your address); the client warns before joining on a server without an
   SFU. An operator can enforce it for everyone with `SFU_ONLY`.
-- **DMs still rest on elliptic curves.** Their keys are X25519, which a
-  large enough quantum computer, or a weakness found with other means,
-  would break; anyone holding a copy of the database then could read them.
-  Encrypted channels seal their keys post-quantum once every member runs a
-  current client, but messages sent before that stay exposed the same way.
-  Treat backups of `murmer.db` accordingly.
+- **Older DMs and encrypted messages rest on elliptic curves.** Their keys
+  are X25519, which a large enough quantum computer, or a weakness found
+  with other means, would break; anyone holding a copy of the database then
+  could read them. DMs and encrypted channels are sealed post-quantum once
+  both sides, or every member, run a current client, but what was sent
+  before stays exposed. Treat backups of `murmer.db` accordingly.
 - **In the web client the operator serves the code that holds your key.**
   A browser runs whatever JavaScript the server hands it on each load, so a
   modified web client could read your DMs and encrypted channels, on every

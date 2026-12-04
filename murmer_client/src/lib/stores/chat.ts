@@ -29,7 +29,8 @@ import { pinned } from './pins';
 import { scheduled } from './scheduled';
 import { peerKeys } from './peerKeys';
 import { channelKeys } from './channelKeys';
-import { decryptDm, encryptDm } from '../dm-crypto';
+import { decryptDm, decryptDmLayered, encryptDm, encryptDmLayered } from '../dm-crypto';
+import { ownKemKeys, verifyPqKeys } from '../pq-keys';
 import {
   decryptChannelMessage,
   encryptChannelMessage,
@@ -96,6 +97,10 @@ function createChatStore() {
    *  the caller's `onOpen`, which signs it into the `presence` frame. */
   let onChallenge: ((challenge: string) => void) | undefined;
 
+  /** Each peer's verified X-Wing key, from the same `user-key` answer; null
+   *  when they published none, so DMs to them stay classical. */
+  const peerKems = new Map<string, string | null>();
+
   /** In-flight and resolved peer key lookups, cached per connection. */
   const peerKeyRequests = new Map<string, Promise<string | null>>();
   const pendingKeyRequests = new Map<
@@ -120,6 +125,7 @@ function createChatStore() {
     }
     pendingKeyRequests.clear();
     peerKeyRequests.clear();
+    peerKems.clear();
   }
 
   /**
@@ -156,7 +162,13 @@ function createChatStore() {
     let text: string | null = null;
     if (nonce && ciphertext) {
       const key = await fetchPeerKey(peer);
-      if (key) text = decryptDm(nonce, ciphertext, key, loadKeyPair().secretKey);
+      const pair = loadKeyPair();
+      if (key && msg.v === 2) {
+        const sentByMe = msg.from === get(session).user;
+        text = decryptDmLayered(nonce, ciphertext, key, pair, ownKemKeys(pair).secretKey, sentByMe);
+      } else if (key) {
+        text = decryptDm(nonce, ciphertext, key, pair.secretKey);
+      }
     }
     if (text === null) {
       const failed: Message = { ...msg, decryptFailed: true };
@@ -658,6 +670,8 @@ function createChatStore() {
           ...rest,
           nonce: msg.nonce,
           ciphertext: msg.ciphertext,
+          // An edit may be layered where the original was not, or back.
+          v: msg.v,
           edited: true,
           editedAt
         }).then((prepared) => dm.setHistory(peer, [prepared]));
@@ -687,6 +701,7 @@ function createChatStore() {
         const key = typeof msg.publicKey === 'string' ? msg.publicKey : null;
         if (key) {
           peerKeys.observe(user, key);
+          peerKems.set(user, verifyPqKeys(msg.pqKeys, key)?.kem ?? null);
         } else {
           // No binding yet (e.g. a bot, or a user who never connected):
           // don't cache the miss so a later attempt asks again.
@@ -976,6 +991,16 @@ function createChatStore() {
     wsManager.send({ type: 'typing' });
   }
 
+  /** Seal a DM layered when the peer published post-quantum keys, else
+   *  classically; see dm-crypto.ts. */
+  function sealDm(peer: string, key: string, text: string) {
+    const pair = loadKeyPair();
+    const kem = peerKems.get(peer);
+    return kem
+      ? encryptDmLayered(text, key, kem, pair, ownKemKeys(pair).publicKey)
+      : encryptDm(text, key, pair.secretKey);
+  }
+
   /**
    * Encrypt and send a direct message to another user.
    * @returns null on success, or an error message for the caller to surface
@@ -989,14 +1014,9 @@ function createChatStore() {
     if (peerKeys.hasConflict(to)) {
       return t('chatError.peerKeyChanged', { name: to });
     }
-    const payload = encryptDm(text, key, loadKeyPair().secretKey);
+    const payload = sealDm(to, key, text);
     if (!payload) return t('chatError.encryptFailed');
-    wsManager.send({
-      type: 'dm',
-      to,
-      nonce: payload.nonce,
-      ciphertext: payload.ciphertext
-    });
+    wsManager.send({ type: 'dm', to, ...payload });
     return null;
   }
 
@@ -1009,9 +1029,9 @@ function createChatStore() {
     const key = await fetchPeerKey(peer);
     if (!key) return t('chatError.noPeerKey', { name: peer });
     if (peerKeys.hasConflict(peer)) return t('chatError.peerKeyChanged', { name: peer });
-    const payload = encryptDm(text, key, loadKeyPair().secretKey);
+    const payload = sealDm(peer, key, text);
     if (!payload) return t('chatError.encryptFailed');
-    wsManager.send({ type: 'edit-dm', id, nonce: payload.nonce, ciphertext: payload.ciphertext });
+    wsManager.send({ type: 'edit-dm', id, ...payload });
     return null;
   }
 

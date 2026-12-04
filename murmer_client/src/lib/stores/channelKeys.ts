@@ -32,9 +32,9 @@
   channel key would hand it every message.
 */
 import { get, writable } from 'svelte/store';
-import { loadKeyPair, seedOf, type KeyPair } from '../keypair';
+import { loadKeyPair } from '../keypair';
 import { generateChannelKey, unwrapChannelKey, wrapChannelKey } from '../channel-crypto';
-import { kemKeysFromSeed, verifyPqKeys } from '../pq-keys';
+import { ownKemKeys, verifyPqKeys } from '../pq-keys';
 import { peerKeys } from './peerKeys';
 
 /** One member of an encrypted channel, as the server reports the roster. */
@@ -106,15 +106,6 @@ function memberKem(member: ChannelKeyMember): string | null {
     verifiedKem.set(cacheKey, kem);
   }
   return kem;
-}
-
-/** Our own X-Wing secret, derived once per identity. */
-let ownKem: { secretKey: string; kem: Uint8Array } | null = null;
-function ownKemSecret(pair: KeyPair): Uint8Array {
-  if (ownKem?.secretKey !== pair.secretKey) {
-    ownKem = { secretKey: pair.secretKey, kem: kemKeysFromSeed(seedOf(pair)).secretKey };
-  }
-  return ownKem.kem;
 }
 
 function createChannelKeyStore() {
@@ -253,7 +244,7 @@ function createChannelKeyStore() {
       const holders = new Set(parseStrings(frame.holders));
       const classicalHolders = parseStrings(frame.classicalHolders);
       const pair = loadKeyPair();
-      const kemSecret = ownKemSecret(pair);
+      const kemSecret = ownKemKeys(pair).secretKey;
 
       const keys: Record<number, string> = {};
       if (Array.isArray(frame.keys)) {

@@ -183,6 +183,12 @@ pub const WRAPPED_CHANNEL_KEY_BYTES: usize = 32 + BOX_OVERHEAD_BYTES;
 /// These are the only two sizes a wrap comes in; see `channel-crypto.ts`.
 pub const LAYERED_CHANNEL_KEY_BYTES: usize = 1120 + WRAPPED_CHANNEL_KEY_BYTES + BOX_OVERHEAD_BYTES;
 
+/// Extra plaintext a layered DM may carry over a classical one: two X-Wing
+/// ciphertexts, the message key wrapped under each, the inner authenticator
+/// and the JSON naming both identity keys (`encryptDmLayered`).
+pub const LAYERED_DM_OVERHEAD_BYTES: usize =
+    2 * 1120 + 2 * WRAPPED_CHANNEL_KEY_BYTES + BOX_OVERHEAD_BYTES + 256;
+
 /// Maximum number of wrapped keys accepted in a single `put-channel-keys`
 /// frame. One frame carries at most a full member roster.
 pub const MAX_CHANNEL_KEY_ENTRIES: usize = 500;

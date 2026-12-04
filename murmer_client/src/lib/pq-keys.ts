@@ -32,7 +32,7 @@ import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js';
 import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
-import { fromBase64, toBase64 } from './keypair';
+import { fromBase64, seedOf, toBase64, type KeyPair } from './keypair';
 
 export const PQ_KEYS_VERSION = 1;
 
@@ -66,6 +66,17 @@ function derive(seed: Uint8Array, info: string): Uint8Array {
 /** The X-Wing key pair a seed produces: what channel-key wraps are sealed to. */
 export function kemKeysFromSeed(seed: Uint8Array): { publicKey: Uint8Array; secretKey: Uint8Array } {
   return ml_kem768_x25519.keygen(derive(seed, 'murmer/x-wing/v1'));
+}
+
+/** Our own X-Wing key pair, derived once per identity: DMs and channel-key
+ *  wraps need it on every frame, and keygen is not free. */
+let ownKem: { secretKey: string; keys: { publicKey: Uint8Array; secretKey: Uint8Array } } | null =
+  null;
+export function ownKemKeys(pair: KeyPair): { publicKey: Uint8Array; secretKey: Uint8Array } {
+  if (ownKem?.secretKey !== pair.secretKey) {
+    ownKem = { secretKey: pair.secretKey, keys: kemKeysFromSeed(seedOf(pair)) };
+  }
+  return ownKem.keys;
 }
 
 /**
