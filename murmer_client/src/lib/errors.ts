@@ -17,6 +17,7 @@ const FATAL_CONNECTION_ERRORS = new Set([
   'auth-rate-limit',
   'invalid-signature',
   'invalid-signature-format',
+  'invalid-pq-signature',
   'invalid-public-key',
   'invalid-key-length',
   'invalid-encoding',

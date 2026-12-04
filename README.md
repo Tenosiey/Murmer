@@ -311,7 +311,8 @@ under Settings → Updates); how a release is cut is [`agents/skills/releasing.m
 ## Security
 
 Authentication is an Ed25519 signature over a per-connection server
-challenge, uploads ride on that connection, every permission is checked
+challenge, joined by an ML-DSA signature once an account has post-quantum
+keys bound, uploads ride on that connection, every permission is checked
 server-side, and DMs and encrypted channels are opaque to the server. What
 that does and does not protect against is [`docs/security.md`](docs/security.md).
 

@@ -64,13 +64,19 @@ pub async fn bind_user_key(db: &Db, user_name: &str, public_key: &str) -> Result
     .await
 }
 
-/// Store a user's verified post-quantum key bundle.
+/// Bind a user's verified post-quantum key bundle, unless one is already
+/// bound: first bundle wins, exactly as the first identity key does. Once
+/// bound, its ML-DSA key gates every login, so a later bundle signed by a
+/// broken Ed25519 key must not be able to replace it. An honest client
+/// derives the same keys from its seed every time and never needs to.
 pub async fn set_user_pq_keys(db: &Db, user_name: &str, bundle: &str) -> Result<(), DbError> {
     let user_name = user_name.to_owned();
     let bundle = bundle.to_owned();
     db.call_db(move |conn| {
-        conn.prepare_cached("UPDATE user_keys SET pq_keys = ?2 WHERE user_name = ?1")?
-            .execute(params![user_name, bundle])?;
+        conn.prepare_cached(
+            "UPDATE user_keys SET pq_keys = ?2 WHERE user_name = ?1 AND pq_keys = ''",
+        )?
+        .execute(params![user_name, bundle])?;
         Ok(())
     })
     .await

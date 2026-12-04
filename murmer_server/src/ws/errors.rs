@@ -20,6 +20,11 @@ pub const AUTH_RATE_LIMIT: &str = r#"{"type":"error","message":"auth-rate-limit"
 
 pub const INVALID_SIGNATURE: &str = r#"{"type":"error","message":"invalid-signature"}"#;
 
+/// The account has post-quantum keys bound, and the presence did not carry
+/// a valid ML-DSA signature over the challenge: an outdated client, or an
+/// Ed25519 key in somebody else's hands.
+pub const INVALID_PQ_SIGNATURE: &str = r#"{"type":"error","message":"invalid-pq-signature"}"#;
+
 pub const INVALID_SIGNATURE_FORMAT: &str =
     r#"{"type":"error","message":"invalid-signature-format"}"#;
 

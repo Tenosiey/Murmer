@@ -63,9 +63,9 @@ identity. Three decisions carry it:
   change. A broken Ed25519 key yields its scalar, a hash of the seed, not
   the seed, so the derived keys outlive it.
 - **Signed by both keys.** The Ed25519 signature ties the bundle to the
-  account, and is what the server checks (`security::verify_pq_keys`); a
-  bundle that fails is dropped without refusing the login. The ML-DSA
-  signature proves the key is held, and clients check both
+  account, the ML-DSA one proves the key is held. The server checks both
+  (`security::verify_pq_keys`, ML-DSA through aws-lc-rs); a bundle that
+  fails is dropped without refusing the login. Clients check both too
   (`verifyPqKeys`) against the identity key they pinned, which is what pins
   the bundle: a server cannot hand out its own without swapping the
   identity key too. The ML-DSA key has to be bound this way *while* Ed25519
@@ -76,8 +76,20 @@ identity. Three decisions carry it:
 `get-user-key` answers with the bundle as `pqKeys`, and so does every
 member entry of `channel-keys`. Channel-key wraps seal to it (see
 [Encrypted channels](#post-quantum-wraps)), and so do DMs (see
-[Direct messages](#direct-messages)); `presence` gains an ML-DSA signature
-next.
+[Direct messages](#direct-messages)).
+
+**The bundle is bound like the name: first one wins.** From then on every
+`presence` of that account must also carry `pqSignature`, an ML-DSA-65
+signature over the same `presence:<challenge>` by the bound key
+(`verify_pq_proof` in `auth.rs`), or it is refused with
+`invalid-pq-signature`. That is what the binding is for: Ed25519 alone
+would admit whoever breaks it, and a replaceable bundle would let them bind
+an ML-DSA key of their own. An account that never sent a bundle still logs
+in with Ed25519 alone, so this protects members from the moment their
+first post-quantum client connected, not before. An outdated client of an
+account that has bound keys can no longer log in to that server; restoring
+the identity from its backup brings the same keys back. `unbind-name`
+releases the bundle with the name.
 
 ### Replay protection
 

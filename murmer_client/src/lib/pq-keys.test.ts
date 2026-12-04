@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import nacl from 'tweetnacl';
-import { keyPairFromSeed, seedOf, toBase64 } from './keypair';
-import { pqKeysFromSeed, verifyPqKeys } from './pq-keys';
+import { ml_dsa65 } from '@noble/post-quantum/ml-dsa.js';
+import { fromBase64, keyPairFromSeed, seedOf, toBase64 } from './keypair';
+import { pqKeysFromSeed, pqSign, verifyPqKeys } from './pq-keys';
 import fixture from '../../../murmer_server/tests/fixtures/pq_keys_alice.json';
 
 const alice = keyPairFromSeed(new Uint8Array(32).fill(7));
@@ -66,3 +67,13 @@ describe('verifyPqKeys', () => {
     expect(verifyPqKeys(aliceBundle, toBase64(nacl.randomBytes(5)))).toBeNull();
   });
 });
+
+describe('pqSign', () => {
+  it('signs with the key the bundle publishes', () => {
+    const message = new TextEncoder().encode('presence:abc');
+    const signature = fromBase64(pqSign(seedOf(alice), 'presence:abc'));
+    expect(ml_dsa65.verify(signature, message, fromBase64(aliceBundle.dsa))).toBe(true);
+    expect(ml_dsa65.verify(signature, message, fromBase64(malloryBundle.dsa))).toBe(false);
+  });
+});
+

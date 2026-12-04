@@ -539,11 +539,10 @@ const PQ_KEYS_LENGTHS: [(&str, usize); 4] =
 /// Check a client's post-quantum key bundle and return the JSON to store, or
 /// `None` when it is malformed or not signed by `public_key`.
 ///
-/// Only the Ed25519 signature is checked here: that is what ties the bundle
-/// to the account, so a member can publish keys for themselves and nobody
-/// else. The ML-DSA signature, which proves the member holds the key they
-/// publish, is left to the clients that use the bundle (`verifyPqKeys`);
-/// the server never encrypts or verifies with these keys itself.
+/// Both signatures are checked: the Ed25519 one ties the bundle to the
+/// account, so a member can publish keys for themselves and nobody else, and
+/// the ML-DSA one proves they hold the key they publish, which the login
+/// proof is checked against once the bundle is bound.
 pub fn verify_pq_keys(public_key: &str, bundle: &serde_json::Value) -> Option<String> {
     if bundle.get("v").and_then(serde_json::Value::as_u64) != Some(1) {
         return None;
@@ -564,7 +563,26 @@ pub fn verify_pq_keys(public_key: &str, bundle: &serde_json::Value) -> Option<St
     );
     let ed_sig = fields["edSig"].as_str()?;
     verify_key_signature(public_key, ed_sig, &message).ok()?;
+    let dsa = fields["dsa"].as_str()?;
+    if !verify_pq_signature(dsa, fields["pqSig"].as_str()?, &message) {
+        return None;
+    }
     serde_json::to_string(&fields).ok()
+}
+
+/// Check an ML-DSA-65 signature by the base64 public key `dsa` over
+/// `message`. False for anything malformed.
+pub fn verify_pq_signature(dsa: &str, signature: &str, message: &str) -> bool {
+    use aws_lc_rs::signature::{ML_DSA_65, UnparsedPublicKey};
+    let (Ok(key), Ok(sig)) = (
+        general_purpose::STANDARD.decode(dsa),
+        general_purpose::STANDARD.decode(signature),
+    ) else {
+        return false;
+    };
+    UnparsedPublicKey::new(&ML_DSA_65, key)
+        .verify(message.as_bytes(), &sig)
+        .is_ok()
 }
 
 /// Generic name validator for security.

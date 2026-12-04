@@ -19,6 +19,8 @@
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
+use aws_lc_rs::hkdf::{HKDF_SHA256, Salt};
+use aws_lc_rs::signature::{KeyPair as _, ML_DSA_65_SIGNING, PqdsaKeyPair};
 use axum::{Router, routing::get};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use ed25519_dalek::{Signer, SigningKey};
@@ -132,6 +134,7 @@ impl Client {
         });
         if let Some(bundle) = pq_keys {
             presence["pqKeys"] = bundle;
+            presence["pqSignature"] = json!(pq_sign(name, &challenge));
         }
         client.send(presence).await;
         // Frames are handled in order, so the pong lands after the whole
@@ -1369,4 +1372,117 @@ async fn a_layered_dm_keeps_its_version_and_its_larger_limit() {
         .await;
     let history = bob.until(|f| f["type"] == "dm-history").await;
     assert!(history.last().unwrap()["messages"][0].get("v").is_none());
+}
+
+/// The ML-DSA-65 key the client derives for `signing_key(name)`'s seed:
+/// HKDF-SHA256, empty salt, the label `pq-keys.ts` uses. Deriving it here
+/// with a second implementation is what pins that the two agree.
+fn ml_dsa_key(name: &str) -> PqdsaKeyPair {
+    let mut seed = [0u8; 32];
+    seed[..name.len()].copy_from_slice(name.as_bytes());
+    let mut derived = [0u8; 32];
+    Salt::new(HKDF_SHA256, &[])
+        .extract(&seed)
+        .expand(&[b"murmer/ml-dsa-65/v1"], HKDF_SHA256)
+        .expect("expand")
+        .fill(&mut derived)
+        .expect("fill");
+    PqdsaKeyPair::from_seed(&ML_DSA_65_SIGNING, &derived).expect("ml-dsa key")
+}
+
+fn pq_sign(name: &str, challenge: &str) -> String {
+    let key = ml_dsa_key(name);
+    let mut signature = vec![0u8; 3309];
+    let len = key
+        .sign(format!("presence:{challenge}").as_bytes(), &mut signature)
+        .expect("sign");
+    STANDARD.encode(&signature[..len])
+}
+
+/// Alice's presence on a fresh socket, signed with Ed25519 and optionally
+/// with an ML-DSA signature, and every frame the server sends until it closes
+/// or answers the following ping.
+async fn presence_frames(addr: SocketAddr, pq_signer: Option<&str>) -> Vec<Value> {
+    let (mut ws, _) = connect_async(format!("ws://{addr}/ws"))
+        .await
+        .expect("connect");
+    let Some(Ok(Message::Text(greeting))) = ws.next().await else {
+        panic!("no challenge");
+    };
+    let greeting: Value = serde_json::from_str(&greeting).unwrap();
+    let challenge = greeting["challenge"].as_str().unwrap().to_owned();
+    let signature = signing_key("alice").sign(format!("presence:{challenge}").as_bytes());
+    let mut presence = json!({
+        "type": "presence",
+        "user": "alice",
+        "publicKey": public_key("alice"),
+        "signature": STANDARD.encode(signature.to_bytes()),
+    });
+    if let Some(signer) = pq_signer {
+        presence["pqSignature"] = json!(pq_sign(signer, &challenge));
+    }
+    ws.send(Message::text(presence.to_string()))
+        .await
+        .expect("send");
+    ws.send(Message::text(
+        json!({ "type": "ping", "id": "x" }).to_string(),
+    ))
+    .await
+    .expect("send");
+    let mut seen = Vec::new();
+    loop {
+        let next = tokio::time::timeout(Duration::from_secs(5), ws.next())
+            .await
+            .unwrap_or_else(|_| panic!("neither closed nor answered; saw {seen:?}"));
+        match next {
+            Some(Ok(Message::Text(text))) => {
+                let frame: Value = serde_json::from_str(&text).expect("json frame");
+                let done = frame["type"] == "pong";
+                seen.push(frame);
+                if done {
+                    return seen;
+                }
+            }
+            Some(Ok(_)) => {}
+            Some(Err(_)) | None => return seen,
+        }
+    }
+}
+
+#[test]
+fn the_derived_ml_dsa_key_is_the_one_the_client_publishes() {
+    let fixture = alice_pq_keys();
+    assert_eq!(
+        STANDARD.encode(ml_dsa_key("alice").public_key().as_ref()),
+        fixture["dsa"].as_str().unwrap()
+    );
+}
+
+/// Once an account has post-quantum keys bound, Ed25519 alone no longer
+/// logs it in: that is the future the keys exist for, an Ed25519 key in
+/// somebody else's hands. The presence must also carry an ML-DSA signature
+/// over the challenge by the bound key.
+#[tokio::test]
+async fn a_bound_account_needs_its_ml_dsa_signature_to_log_in() {
+    let addr = start_server().await;
+    drop(Client::connect_with(addr, "alice", None, Some(alice_pq_keys())).await);
+
+    let refused = json!({ "type": "error", "message": "invalid-pq-signature" });
+    let without = presence_frames(addr, None).await;
+    assert_eq!(without.first(), Some(&refused), "{without:?}");
+    let wrong_key = presence_frames(addr, Some("mallory")).await;
+    assert_eq!(wrong_key.first(), Some(&refused), "{wrong_key:?}");
+
+    let signed = presence_frames(addr, Some("alice")).await;
+    assert!(!signed.contains(&refused), "{signed:?}");
+    assert!(signed.iter().any(|f| f["type"] == "pong"), "{signed:?}");
+}
+
+/// Without a bound bundle, nothing changes: an account that never ran a
+/// post-quantum client still logs in with Ed25519 alone.
+#[tokio::test]
+async fn an_account_without_bound_keys_logs_in_as_before() {
+    let addr = start_server().await;
+    let frames = presence_frames(addr, None).await;
+    assert!(frames.iter().any(|f| f["type"] == "pong"), "{frames:?}");
 }

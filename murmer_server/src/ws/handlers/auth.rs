@@ -9,7 +9,9 @@
 //! evicting the people who joined through it. See `db::invites`.
 //!
 //! A presence may also carry the member's post-quantum key bundle, which is
-//! stored once the presence is admitted; see `security::verify_pq_keys`.
+//! bound once the presence is admitted (first bundle wins); see
+//! `security::verify_pq_keys`. From then on every presence of that account
+//! must also carry an ML-DSA signature over the challenge (`verify_pq_proof`).
 //!
 //! A presence may carry the `status` the client last chose; a member who
 //! appears offline then connects without ever being listed as online.
@@ -76,6 +78,52 @@ async fn verify_key_proof(
     }
 
     Ok(pk.to_string())
+}
+
+/// Once an account has post-quantum keys bound, its presence must also carry
+/// `pqSignature`, an ML-DSA-65 signature over the same `presence:<challenge>`
+/// by the bound key. That is what makes the binding worth having: Ed25519
+/// alone would let whoever breaks it log in, which is the future the
+/// post-quantum keys exist for. Only the bound key's own presence is held to
+/// it; a different key claiming the name is turned away by the name binding
+/// below, with the answer it always got. A database error fails closed.
+async fn verify_pq_proof(
+    sender: &mut SplitSink<WebSocket, Message>,
+    state: &Arc<AppState>,
+    v: &Value,
+    verified_key: &str,
+    challenge: &str,
+) -> Result<(), ()> {
+    let Some(user) = v.get("user").and_then(|u| u.as_str()) else {
+        return Ok(());
+    };
+    let bound = match (
+        db::get_user_key(&state.db, user).await,
+        db::get_user_pq_keys(&state.db, user).await,
+    ) {
+        (Ok(key), Ok(bundle)) => key.filter(|k| k == verified_key).and(bundle),
+        (Err(e), _) | (_, Err(e)) => {
+            error!("Failed to read the key binding of {user}: {e}");
+            send_error(sender, errors::LOGIN_FAILED).await;
+            return Err(());
+        }
+    };
+    let Some(bundle) = bound else {
+        return Ok(());
+    };
+    let dsa = serde_json::from_str::<Value>(&bundle)
+        .ok()
+        .and_then(|b| b.get("dsa").and_then(Value::as_str).map(str::to_owned));
+    let signature = v.get("pqSignature").and_then(Value::as_str);
+    let message = format!("{PRESENCE_PROOF_PREFIX}{challenge}");
+    match (dsa, signature) {
+        (Some(dsa), Some(sig)) if security::verify_pq_signature(&dsa, sig, &message) => Ok(()),
+        _ => {
+            warn!("Rejected presence for {user}: missing or invalid ML-DSA proof");
+            send_error(sender, errors::INVALID_PQ_SIGNATURE).await;
+            Err(())
+        }
+    }
 }
 
 /// Which credential admitted a connection to a password-protected server.
@@ -214,6 +262,8 @@ pub(super) async fn handle_presence(
         send_error(sender, errors::INVALID_USERNAME).await;
         return Err(());
     }
+
+    verify_pq_proof(sender, state, v, &verified_key, challenge).await?;
 
     let mut pending_invite: Option<String> = None;
     if !*authenticated {
