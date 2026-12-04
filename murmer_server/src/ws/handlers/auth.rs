@@ -8,6 +8,9 @@
 //! invite still existing — which is what lets an invite be revoked without
 //! evicting the people who joined through it. See `db::invites`.
 //!
+//! A presence may also carry the member's post-quantum key bundle, which is
+//! stored once the presence is admitted; see `security::verify_pq_keys`.
+//!
 //! A presence may carry the `status` the client last chose; a member who
 //! appears offline then connects without ever being listed as online.
 //!
@@ -191,6 +194,17 @@ pub(super) async fn handle_presence(
     // both bound to the key.
     let verified_key = verify_key_proof(sender, state, v, client_ip, challenge).await?;
 
+    // Checked here, stored only once the presence is admitted below. A bad
+    // bundle is logged and dropped rather than refused: it costs the member
+    // nothing they had before, while a refusal would lock them out.
+    let pq_keys = v.get("pqKeys").and_then(|b| {
+        let checked = security::verify_pq_keys(&verified_key, b);
+        if checked.is_none() {
+            warn!("Ignored an invalid post-quantum key bundle");
+        }
+        checked
+    });
+
     // The name binding and the ban list are both checked below only against
     // a name. A presence without one used to be admitted past them, so a
     // banned key with the password went on reading the default channel and
@@ -331,6 +345,12 @@ pub(super) async fn handle_presence(
                 error!("Rejected presence for {u}: lost the race for the name");
                 send_error(sender, errors::USERNAME_TAKEN).await;
                 return Err(());
+            }
+
+            if let Some(bundle) = &pq_keys
+                && let Err(e) = db::set_user_pq_keys(&state.db, u, bundle).await
+            {
+                error!("Failed to store post-quantum keys for {u}: {e}");
             }
 
             // Every rejection is behind us: only failed logins count toward

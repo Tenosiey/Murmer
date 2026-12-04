@@ -7,6 +7,10 @@
 //! released by the operator with the `unbind-name` CLI subcommand, e.g. when
 //! a user lost their keypair.
 //!
+//! The row also holds the user's post-quantum key bundle (`pq_keys`), stored
+//! as the JSON the client signed; presence handling verifies it against the
+//! bound key before it gets here. Empty means the client never sent one.
+//!
 //! The binding row also carries the user's avatar: a `/files/<key>` URL
 //! pointing at a validated upload, or an empty string when unset.
 
@@ -56,6 +60,31 @@ pub async fn bind_user_key(db: &Db, user_name: &str, public_key: &str) -> Result
             params![user_name, public_key],
         )?;
         Ok(inserted > 0)
+    })
+    .await
+}
+
+/// Store a user's verified post-quantum key bundle.
+pub async fn set_user_pq_keys(db: &Db, user_name: &str, bundle: &str) -> Result<(), DbError> {
+    let user_name = user_name.to_owned();
+    let bundle = bundle.to_owned();
+    db.call_db(move |conn| {
+        conn.prepare_cached("UPDATE user_keys SET pq_keys = ?2 WHERE user_name = ?1")?
+            .execute(params![user_name, bundle])?;
+        Ok(())
+    })
+    .await
+}
+
+/// The post-quantum key bundle a user published, if any.
+pub async fn get_user_pq_keys(db: &Db, user_name: &str) -> Result<Option<String>, DbError> {
+    let user_name = user_name.to_owned();
+    db.call_db(move |conn| {
+        let bundle: Option<String> = conn
+            .prepare_cached("SELECT pq_keys FROM user_keys WHERE user_name = ?1")?
+            .query_row(params![user_name], |row| row.get(0))
+            .optional()?;
+        Ok(bundle.filter(|b| !b.is_empty()))
     })
     .await
 }

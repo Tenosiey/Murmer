@@ -101,7 +101,8 @@
     stopCamera
   } from '#lib/stores/webcam.ts';
   import WebcamStage from '#lib/components/WebcamStage.svelte';
-  import { loadKeyPair, sign } from '#lib/keypair.ts';
+  import { loadKeyPair, seedOf, sign } from '#lib/keypair.ts';
+  import { pqKeysFromSeed } from '#lib/pq-keys.ts';
   import { httpBaseFromWs } from '#lib/server-url.ts';
   import { connection, connectionError } from '#lib/stores/connection.ts';
   import { reconnectDelay } from '#lib/websocket-manager.ts';
@@ -403,7 +404,10 @@
           password: entry?.password,
           invite: entry?.invite,
           appVersion: APP_VERSION,
-          status: statuses.chosen()
+          status: statuses.chosen(),
+          // Re-sent on every connect: it is how a server that predates the
+          // bundle, or a restored identity, comes to hold it. See pq-keys.ts.
+          pqKeys: (await pqKeysFromSeed(seedOf(kp), kp.secretKey)).bundle
         });
       }
       // Presence response already loads history for the default channel,

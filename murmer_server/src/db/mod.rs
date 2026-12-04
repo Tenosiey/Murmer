@@ -502,6 +502,9 @@ INSERT OR IGNORE INTO channels (name) VALUES ('general');
             "sounds_played",
             "INTEGER NOT NULL DEFAULT 0",
         )?;
+        // Empty is "no post-quantum keys published", true of every
+        // existing member until their client next connects.
+        ensure_column(conn, "user_keys", "pq_keys", "TEXT NOT NULL DEFAULT ''")?;
         // Nullable on purpose: NULL is "not a breakout room", which is what
         // every existing row is.
         ensure_column(conn, "voice_channels", "breakout_parent", "INTEGER")?;
