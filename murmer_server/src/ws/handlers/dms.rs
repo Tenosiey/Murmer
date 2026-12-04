@@ -5,6 +5,8 @@
 //! server only ever validates, stores and relays `nonce`/`ciphertext` pairs
 //! and never sees plaintext. Clients fetch a peer's public key with the
 //! `get-user-key` frame, answered from the persistent name→key binding.
+//! A DM sealed to the peer's post-quantum keys carries `v: 2`, which the
+//! server keeps with it so clients know how to open it; see `sealed_dm`.
 //!
 //! DM frames travel over the global broadcast channel like presence updates,
 //! but the socket loop only forwards a frame to its two participants (see
@@ -60,24 +62,9 @@ pub(super) async fn handle_dm(
         return;
     }
 
-    let (Some(nonce), Some(ciphertext)) = (
-        v.get("nonce").and_then(|n| n.as_str()),
-        v.get("ciphertext").and_then(|c| c.as_str()),
-    ) else {
-        send_error(sender, errors::INVALID_DM_PAYLOAD).await;
+    let Some((nonce, ciphertext, layered)) = sealed_dm(sender, v).await else {
         return;
     };
-    match validate_sealed_payload(nonce, ciphertext, MAX_MESSAGE_LENGTH) {
-        Ok(()) => {}
-        Err(SealedPayloadError::TooLong) => {
-            send_error(sender, errors::MESSAGE_TOO_LONG).await;
-            return;
-        }
-        Err(SealedPayloadError::Malformed) => {
-            send_error(sender, errors::INVALID_DM_PAYLOAD).await;
-            return;
-        }
-    }
 
     // The outgoing frame is rebuilt from known fields only, so a client
     // cannot smuggle extra (e.g. plaintext) fields into storage.
@@ -88,6 +75,9 @@ pub(super) async fn handle_dm(
         "nonce": nonce,
         "ciphertext": ciphertext,
     });
+    if layered {
+        out["v"] = Value::from(2);
+    }
     let timestamp = stamp_message_time(&mut out);
     ensure_time(&mut out, &timestamp);
 
@@ -171,24 +161,9 @@ pub(super) async fn handle_edit_dm(
         return;
     }
     // Shape-checked before anything is loaded, exactly as a new DM is.
-    let (Some(nonce), Some(ciphertext)) = (
-        v.get("nonce").and_then(|n| n.as_str()),
-        v.get("ciphertext").and_then(|c| c.as_str()),
-    ) else {
-        send_error(sender, errors::INVALID_DM_PAYLOAD).await;
+    let Some((nonce, ciphertext, layered)) = sealed_dm(sender, v).await else {
         return;
     };
-    match validate_sealed_payload(nonce, ciphertext, MAX_MESSAGE_LENGTH) {
-        Ok(()) => {}
-        Err(SealedPayloadError::TooLong) => {
-            send_error(sender, errors::MESSAGE_TOO_LONG).await;
-            return;
-        }
-        Err(SealedPayloadError::Malformed) => {
-            send_error(sender, errors::INVALID_DM_PAYLOAD).await;
-            return;
-        }
-    }
     let Some((id, to, mut content)) = own_dm(state, sender, v, &from).await else {
         return;
     };
@@ -196,11 +171,16 @@ pub(super) async fn handle_edit_dm(
     let edited_at = chrono::Utc::now().to_rfc3339();
     content["nonce"] = Value::from(nonce);
     content["ciphertext"] = Value::from(ciphertext);
+    if layered {
+        content["v"] = Value::from(2);
+    } else if let Some(fields) = content.as_object_mut() {
+        fields.remove("v");
+    }
     content["edited"] = Value::Bool(true);
     content["editedAt"] = Value::from(edited_at.clone());
     match db::update_direct_message(&state.db, id, &content.to_string()).await {
         Ok(true) => {
-            let out = serde_json::json!({
+            let mut out = serde_json::json!({
                 "type": "dm-edited",
                 "id": id,
                 "from": from,
@@ -209,6 +189,9 @@ pub(super) async fn handle_edit_dm(
                 "ciphertext": ciphertext,
                 "editedAt": edited_at,
             });
+            if layered {
+                out["v"] = Value::from(2);
+            }
             broadcast(state, &out);
         }
         Ok(false) => send_error(sender, errors::MESSAGE_NOT_FOUND).await,
@@ -290,6 +273,49 @@ pub(super) async fn handle_load_dm_history(
         Err(e) => {
             error!("Failed to load DM history between {user} and {peer}: {e}");
             send_error(sender, errors::DM_HISTORY_FAILED).await;
+        }
+    }
+}
+
+/// Shape-check the sealed part of a `dm` or `edit-dm` frame. Returns the
+/// nonce, the ciphertext and whether it is layered (`v: 2`, see
+/// `dm-crypto.ts`), or sends the matching error. A layered DM carries two
+/// X-Wing ciphertexts and the wraps of its message key besides the text, so
+/// it is allowed that much more; any other `v` is refused rather than stored
+/// as something no client can open.
+async fn sealed_dm<'a>(
+    sender: &mut SplitSink<WebSocket, Message>,
+    v: &'a Value,
+) -> Option<(&'a str, &'a str, bool)> {
+    let layered = match v.get("v") {
+        None => false,
+        Some(version) if version.as_u64() == Some(2) => true,
+        Some(_) => {
+            send_error(sender, errors::INVALID_DM_PAYLOAD).await;
+            return None;
+        }
+    };
+    let (Some(nonce), Some(ciphertext)) = (
+        v.get("nonce").and_then(|n| n.as_str()),
+        v.get("ciphertext").and_then(|c| c.as_str()),
+    ) else {
+        send_error(sender, errors::INVALID_DM_PAYLOAD).await;
+        return None;
+    };
+    let limit = if layered {
+        MAX_MESSAGE_LENGTH + LAYERED_DM_OVERHEAD_BYTES
+    } else {
+        MAX_MESSAGE_LENGTH
+    };
+    match validate_sealed_payload(nonce, ciphertext, limit) {
+        Ok(()) => Some((nonce, ciphertext, layered)),
+        Err(SealedPayloadError::TooLong) => {
+            send_error(sender, errors::MESSAGE_TOO_LONG).await;
+            None
+        }
+        Err(SealedPayloadError::Malformed) => {
+            send_error(sender, errors::INVALID_DM_PAYLOAD).await;
+            None
         }
     }
 }

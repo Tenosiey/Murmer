@@ -75,8 +75,9 @@ identity. Three decisions carry it:
 
 `get-user-key` answers with the bundle as `pqKeys`, and so does every
 member entry of `channel-keys`. Channel-key wraps seal to it (see
-[Encrypted channels](#post-quantum-wraps)); DMs move to it next, and
-`presence` gains an ML-DSA signature after that.
+[Encrypted channels](#post-quantum-wraps)), and so do DMs (see
+[Direct messages](#direct-messages)); `presence` gains an ML-DSA signature
+next.
 
 ### Replay protection
 
@@ -128,6 +129,21 @@ The server only validates, stores and relays `nonce`/`ciphertext` pairs
 the frame verbatim. **It must never gain a plaintext DM path.** Clients fetch
 a peer's key with the `get-user-key` frame, answered from the `user_keys`
 binding; users without a binding — bots, for instance — cannot receive DMs.
+
+When the peer published post-quantum keys, a DM is **layered** and sent
+with `v: 2` (`encryptDmLayered`). The text is sealed under a fresh message
+key, which is wrapped under secrets encapsulated to both parties' X-Wing
+keys, the sender's own included so they can re-read it, and all of that
+goes into the same box. The box keeps authenticating the sender; the inner
+layer is what a future break of X25519 meets in a database copy. The sealed
+text also names both identity keys, checked on open, so the server can no
+longer relay someone's own message back to them as the peer's. It does not
+stop a replay or a reorder of genuine messages. The server keeps `v` with
+the frame, allows a layered DM the extra ~2.4 KB, and refuses any other
+`v`. A DM to a peer without keys stays classical, and so does everything
+sent before: those stay readable to anyone holding the database once X25519
+falls. A server that withholds a peer's bundle keeps their DMs classical;
+it is the key directory either way.
 
 Only the sender can edit or delete a DM (`edit-dm`, `delete-dm`). An edit is
 a fresh sealed payload through the same validation, so it is no plaintext

@@ -1314,3 +1314,59 @@ async fn channel_keys_take_layered_wraps_and_report_who_can() {
         assert_eq!(reply["members"][0]["pqKeys"], alice_pq_keys());
     }
 }
+
+fn sealed_dm(to: &str, len: usize, v: Option<u64>) -> Value {
+    let mut frame = json!({
+        "type": "dm",
+        "to": to,
+        "nonce": STANDARD.encode([0u8; 24]),
+        "ciphertext": STANDARD.encode(vec![0u8; len]),
+    });
+    if let Some(v) = v {
+        frame["v"] = json!(v);
+    }
+    frame
+}
+
+/// A layered DM carries ~2.4 KB of post-quantum overhead besides its text,
+/// so it may be that much larger, and its `v` must survive storage and the
+/// relay or the recipient would try to open it as a classical box. Any other
+/// `v` is refused rather than stored as something no client can open.
+#[tokio::test]
+async fn a_layered_dm_keeps_its_version_and_its_larger_limit() {
+    let addr = start_server().await;
+    let mut alice = Client::connect(addr, "alice").await;
+    let mut bob = Client::connect(addr, "bob").await;
+
+    // Too big for a classical DM, within a layered one's allowance.
+    alice.send(sealed_dm("bob", 5000, None)).await;
+    let refused = alice.until(|f| f["type"] == "error").await;
+    assert_eq!(refused.last().unwrap()["message"], "message-too-long");
+
+    alice.send(sealed_dm("bob", 5000, Some(2))).await;
+    let delivered = bob.until(|f| f["type"] == "dm").await;
+    let dm = delivered.last().unwrap();
+    assert_eq!(dm["v"], 2);
+    let id = dm["id"].clone();
+
+    alice.send(sealed_dm("bob", 100, Some(3))).await;
+    let refused = alice.until(|f| f["type"] == "error").await;
+    assert_eq!(refused.last().unwrap()["message"], "invalid-dm-payload");
+
+    // An edit back to a classical box drops the version again, in the relay
+    // and in what history hands out later.
+    alice
+        .send(json!({
+            "type": "edit-dm",
+            "id": id,
+            "nonce": STANDARD.encode([0u8; 24]),
+            "ciphertext": STANDARD.encode([0u8; 32]),
+        }))
+        .await;
+    let edited = bob.until(|f| f["type"] == "dm-edited").await;
+    assert!(edited.last().unwrap().get("v").is_none());
+    bob.send(json!({ "type": "load-dm-history", "with": "alice" }))
+        .await;
+    let history = bob.until(|f| f["type"] == "dm-history").await;
+    assert!(history.last().unwrap()["messages"][0].get("v").is_none());
+}
