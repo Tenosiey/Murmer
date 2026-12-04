@@ -178,6 +178,11 @@ pub const BOX_OVERHEAD_BYTES: usize = 16;
 /// size is not a channel key, so the server refuses to store it.
 pub const WRAPPED_CHANNEL_KEY_BYTES: usize = 32 + BOX_OVERHEAD_BYTES;
 
+/// Exact decoded length of a layered (post-quantum) wrap: the 1120-byte
+/// X-Wing ciphertext and the secretbox of the channel key inside the box.
+/// These are the only two sizes a wrap comes in; see `channel-crypto.ts`.
+pub const LAYERED_CHANNEL_KEY_BYTES: usize = 1120 + WRAPPED_CHANNEL_KEY_BYTES + BOX_OVERHEAD_BYTES;
+
 /// Maximum number of wrapped keys accepted in a single `put-channel-keys`
 /// frame. One frame carries at most a full member roster.
 pub const MAX_CHANNEL_KEY_ENTRIES: usize = 500;

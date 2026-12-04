@@ -92,19 +92,25 @@ pub async fn latest_channel_epoch(db: &Db, channel_id: i32) -> Result<Option<i64
     .await
 }
 
-/// Identity keys that hold a wrap at one epoch. Clients compare this against
-/// the channel's member roster to decide whether to hand out the current key
-/// or to rotate to a new epoch.
+/// Identity keys that hold a wrap at one epoch, each with whether that wrap
+/// is layered (post-quantum). Clients compare the keys against the channel's
+/// member roster to decide whether to hand out the current key or to rotate
+/// to a new epoch, and rotate away from classical wraps once they can.
 pub async fn channel_epoch_recipients(
     db: &Db,
     channel_id: i32,
     epoch: i64,
-) -> Result<Vec<String>, DbError> {
+) -> Result<Vec<(String, bool)>, DbError> {
     db.call_db(move |conn| {
+        // A classical wrap is 48 bytes, 64 characters of base64; a layered
+        // one is far longer. The handler only ever stores those two sizes.
         let mut stmt = conn.prepare_cached(
-            "SELECT recipient_key FROM channel_keys WHERE channel_id = ?1 AND epoch = ?2",
+            "SELECT recipient_key, length(wrapped_key) > 64 FROM channel_keys \
+             WHERE channel_id = ?1 AND epoch = ?2",
         )?;
-        let rows = stmt.query_map(params![channel_id, epoch], |row| row.get(0))?;
+        let rows = stmt.query_map(params![channel_id, epoch], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?;
         rows.collect()
     })
     .await

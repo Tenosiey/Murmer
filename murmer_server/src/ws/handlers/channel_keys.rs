@@ -2,7 +2,8 @@
 //!
 //! The server is a dumb store and a member directory here, nothing more. It
 //! never sees a channel key: clients generate it, seal it per member with
-//! `nacl.box` and hand the server opaque wraps, which it files under
+//! `nacl.box` (layered over X-Wing for members with post-quantum keys) and
+//! hand the server opaque wraps, which it files under
 //! `(channel, epoch, recipient)` and returns to whoever they are addressed to.
 //!
 //! What the server *does* decide is who counts as a member — the roster comes
@@ -20,6 +21,7 @@ use crate::channel_overrides::ChannelKind;
 use crate::ws::{constants::*, errors, helpers::*, validation::i32_field};
 use crate::{AppState, db, permissions};
 use axum::extract::ws::{Message, WebSocket};
+use base64::{Engine as _, engine::general_purpose};
 use futures::stream::SplitSink;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -81,18 +83,32 @@ pub(super) async fn send_channel_keys(
             return;
         }
     };
-    let holders = match epoch {
+    let wraps = match epoch {
         Some(epoch) => db::channel_epoch_recipients(&state.db, channel_id, epoch)
             .await
             .unwrap_or_default(),
         None => Vec::new(),
     };
-
-    let members: Vec<Value> = channel_members(state, channel_id)
-        .await
-        .into_iter()
-        .map(|(name, key)| serde_json::json!({ "user": name, "publicKey": key }))
+    // Which holders' wraps are classical is what lets clients retire them;
+    // see the rotation rule in `stores/channelKeys.ts`.
+    let classical: Vec<&String> = wraps
+        .iter()
+        .filter(|(_, layered)| !layered)
+        .map(|(key, _)| key)
         .collect();
+    let holders: Vec<&String> = wraps.iter().map(|(key, _)| key).collect();
+
+    // Each member's post-quantum bundle rides along, so a client can layer
+    // the wraps it writes; clients verify it against `publicKey` first.
+    let mut members = Vec::new();
+    for (name, key) in channel_members(state, channel_id).await {
+        let pq_keys = db::get_user_pq_keys(&state.db, &name)
+            .await
+            .ok()
+            .flatten()
+            .and_then(|b| serde_json::from_str::<Value>(&b).ok());
+        members.push(serde_json::json!({ "user": name, "publicKey": key, "pqKeys": pq_keys }));
+    }
     let entries: Vec<Value> = keys
         .iter()
         .map(|k| {
@@ -111,6 +127,7 @@ pub(super) async fn send_channel_keys(
         "epoch": epoch,
         "keys": entries,
         "holders": holders,
+        "classicalHolders": classical,
         "members": members,
     });
     send_json(sender, &payload).await;
@@ -191,14 +208,19 @@ pub(super) async fn handle_put_channel_keys(
             send_error(sender, errors::INVALID_CHANNEL_KEY).await;
             return;
         };
-        // A wrapped key is a fixed-size blob (32-byte secret + authenticator);
-        // anything else is not one, whatever the client believes it is sending.
+        // A wrap comes in exactly two sizes, classical and layered; anything
+        // else is not one, whatever the client believes it is sending.
+        let size = general_purpose::STANDARD.decode(wrapped).map(|b| b.len());
         if validate_sealed_payload(
             nonce,
             wrapped,
-            WRAPPED_CHANNEL_KEY_BYTES - BOX_OVERHEAD_BYTES,
+            LAYERED_CHANNEL_KEY_BYTES - BOX_OVERHEAD_BYTES,
         )
         .is_err()
+            || !matches!(
+                size,
+                Ok(WRAPPED_CHANNEL_KEY_BYTES | LAYERED_CHANNEL_KEY_BYTES)
+            )
         {
             send_error(sender, errors::INVALID_CHANNEL_KEY).await;
             return;

@@ -1248,3 +1248,69 @@ async fn a_bundle_not_signed_by_the_presenting_key_is_dropped() {
     let mut alice = Client::connect_with(addr, "alice", None, Some(tampered)).await;
     assert_eq!(pq_keys_of(&mut alice, "alice").await, Value::Null);
 }
+
+/// A private, encrypted channel Alice may write keys for.
+async fn create_encrypted_channel(alice: &mut Client) -> i64 {
+    let channel = create_private_channel(alice).await;
+    alice
+        .send(json!({ "type": "set-channel-e2ee", "channelId": channel, "enabled": true }))
+        .await;
+    alice.mark("busy").await;
+    alice.until_mark("alice", "busy").await;
+    channel
+}
+
+/// A wrap entry for `recipient` whose sealed blob is `len` bytes.
+fn wrap_of(recipient: &str, len: usize) -> Value {
+    json!({
+        "recipientKey": public_key(recipient),
+        "nonce": STANDARD.encode([0u8; 24]),
+        "wrappedKey": STANDARD.encode(vec![0u8; len]),
+    })
+}
+
+/// Classical (48 bytes) and layered (1184 bytes) are the only sizes a wrap
+/// comes in, and the roster tells clients who can take a layered one and
+/// whose wrap of the current epoch is still classical.
+#[tokio::test]
+async fn channel_keys_take_layered_wraps_and_report_who_can() {
+    let addr = start_server().await;
+    let mut alice = Client::connect_with(addr, "alice", None, Some(alice_pq_keys())).await;
+    let channel = create_encrypted_channel(&mut alice).await;
+
+    alice
+        .send(json!({
+            "type": "put-channel-keys",
+            "channelId": channel,
+            "epoch": 1,
+            "entries": [wrap_of("alice", 100)],
+        }))
+        .await;
+    let frames = alice
+        .until(|f| f["type"] == "error" || f["type"] == "channel-keys")
+        .await;
+    assert_eq!(frames.last().unwrap()["message"], "invalid-channel-key");
+
+    for (epoch, len) in [(1, 48), (2, 1184)] {
+        alice
+            .send(json!({
+                "type": "put-channel-keys",
+                "channelId": channel,
+                "epoch": epoch,
+                "entries": [wrap_of("alice", len)],
+            }))
+            .await;
+        let frames = alice
+            .until(|f| f["type"] == "error" || f["type"] == "channel-keys")
+            .await;
+        let reply = frames.last().unwrap();
+        assert_eq!(reply["type"], "channel-keys", "a {len}-byte wrap: {reply}");
+        let classical = if len == 48 {
+            json!([public_key("alice")])
+        } else {
+            json!([])
+        };
+        assert_eq!(reply["classicalHolders"], classical);
+        assert_eq!(reply["members"][0]["pqKeys"], alice_pq_keys());
+    }
+}

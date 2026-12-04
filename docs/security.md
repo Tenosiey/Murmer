@@ -73,9 +73,10 @@ identity. Three decisions carry it:
 - **Hybrid.** X-Wing stays secure while either half does; the lattice
   schemes are young enough to hedge.
 
-`get-user-key` answers with the bundle as `pqKeys`. Nothing seals to it
-yet: channel-key wraps and then DMs move to it next, and `presence` gains an
-ML-DSA signature after that.
+`get-user-key` answers with the bundle as `pqKeys`, and so does every
+member entry of `channel-keys`. Channel-key wraps seal to it (see
+[Encrypted channels](#post-quantum-wraps)); DMs move to it next, and
+`presence` gains an ML-DSA signature after that.
 
 ### Replay protection
 
@@ -165,7 +166,7 @@ Split of responsibility:
 - **Crypto** — `murmer_client/src/lib/channel-crypto.ts`.
 - **Policy** — `stores/channelKeys.ts`: open epoch 1, hand the current key to
   a member who lacks it, rotate to a new epoch when a holder is no longer a
-  member. This is what the tests there pin down, because *a rotation that
+  member or a classical wrap can be retired. This is what the tests there pin down, because *a rotation that
   does not happen looks exactly like a working channel*.
 - **Storage** — `ws/handlers/channel_keys.rs` and `db/channel_keys.rs`. The
   server is a dumb store plus a member directory: `get-channel-keys` returns
@@ -195,6 +196,35 @@ re-open them; `decryptPending` is the "waiting for the key" state,
 `channelKeys.ts` is deliberately a **leaf module**: the chat store injects
 its transport with `setTransport` rather than being imported back, which is
 what keeps the rotation policy unit-testable without a WebSocket.
+
+### Post-quantum wraps
+
+A member whose bundle verifies gets a **layered** wrap: the channel key is
+sealed with secretbox under a secret encapsulated to their X-Wing key, and
+that, behind the X-Wing ciphertext, goes into the usual `nacl.box`
+(`wrapChannelKey`). The box stays because it authenticates the member who
+wrapped, which is what stops the server from handing anyone a channel key
+of its choosing; forging it takes a live break, so classical authentication
+holds for now. The inner layer is what a future break of X25519 meets in a
+database copy.
+
+A member without a bundle (an older client) still gets the classical wrap,
+so the channel keeps working, but one classical wrap exposes the whole
+epoch. The server therefore reports, as `classicalHolders`, whose wrap of
+the current epoch is classical, read off its size; the handler stores only
+the two sizes a wrap comes in. `stores/channelKeys.ts` rotates to a new
+epoch as soon as there is one *and* every member's bundle verifies, never
+before, or it would wrap the new epoch classically again and rotate on
+every frame. Older epochs keep their classical wraps: they are history,
+and what was sealed under them stays exposed to that future break.
+
+Wraps go out in batches of 100, the writer's own first, because layered
+wraps for a large roster would pass the 256 KB frame limit and a batch is
+only accepted as an extension from someone who already holds the epoch.
+
+An operator can withhold a member's bundle and so keep their wraps
+classical. That is the same trust the roster already asks of the server,
+see below.
 
 ### Why private-channel only
 
