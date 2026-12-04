@@ -80,6 +80,12 @@ is shaped this way, is [`docs/security.md`](docs/security.md).
   call you join on the SFU (the whole call moves, so nobody in it learns
   your address); the client warns before joining on a server without an
   SFU. An operator can enforce it for everyone with `SFU_ONLY`.
+- **DMs and encrypted channels rest on elliptic curves today.** Their keys
+  are X25519, which a large enough quantum computer, or a weakness found
+  with other means, would break. Anyone holding a copy of the database then
+  could read every DM and encrypted message sealed before Murmer moves
+  them to post-quantum keys, which is in progress. Treat backups of
+  `murmer.db` accordingly.
 - **In the web client the operator serves the code that holds your key.**
   A browser runs whatever JavaScript the server hands it on each load, so a
   modified web client could read your DMs and encrypted channels, on every
@@ -215,6 +221,14 @@ removed with a ban. The hub's **Copy invite link** instead embeds the saved
 password and stays valid until the password changes. Either way the details
 sit in the URL fragment, which never reaches a web server's logs — but the
 link is still a credential.
+
+**TLS.** Let the reverse proxy negotiate the hybrid post-quantum key
+exchange `X25519MLKEM768`, so traffic recorded today cannot be decrypted
+later. Caddy 2.10 or newer does it by default, and so does nginx built
+against OpenSSL 3.5 or newer, unless an `ssl_ecdh_curve` line restricts the
+groups; remove it or list `X25519MLKEM768` first. Chrome and Firefox show
+the negotiated group under DevTools → Security. Voice is outside the
+proxy's reach: the peers, or the SFU, negotiate it themselves.
 
 **Encrypted channels** are a per-channel choice with real trade-offs: no
 server-side search, no bot posting, no forwarding, polls, link previews or
