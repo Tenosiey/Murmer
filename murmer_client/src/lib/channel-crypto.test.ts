@@ -10,7 +10,8 @@ import {
   unwrapChannelKey,
   wrapChannelKey
 } from './channel-crypto';
-import { fromBase64, toBase64 } from './keypair';
+import { fromBase64, seedOf, toBase64 } from './keypair';
+import { kemKeysFromSeed } from './pq-keys';
 
 /** A fresh Ed25519 identity, the same shape `keypair.ts` persists. */
 function identity() {
@@ -21,6 +22,45 @@ function identity() {
 const alice = identity();
 const bob = identity();
 const mallory = identity();
+
+describe('layered wraps', () => {
+  const key = generateChannelKey();
+  const bobKem = kemKeysFromSeed(seedOf(bob));
+  const malloryKem = kemKeysFromSeed(seedOf(mallory));
+
+  it('opens with the box keys plus the recipient X-Wing secret', () => {
+    const wrapped = wrapChannelKey(key, bob.publicKey, alice.secretKey, toBase64(bobKem.publicKey))!;
+    expect(
+      unwrapChannelKey(wrapped.nonce, wrapped.wrappedKey, alice.publicKey, bob.secretKey, bobKem.secretKey)
+    ).toBe(key);
+  });
+
+  it('carries the X-Wing ciphertext, not just the classical box', () => {
+    const wrapped = wrapChannelKey(key, bob.publicKey, alice.secretKey, toBase64(bobKem.publicKey))!;
+    // 1120 bytes of X-Wing ciphertext, the inner secretbox and the outer box.
+    expect(fromBase64(wrapped.wrappedKey)).toHaveLength(1120 + 32 + 16 + 16);
+  });
+
+  it('stays shut to the box keys alone', () => {
+    // What a future break of X25519 leaves an attacker holding a database copy.
+    const wrapped = wrapChannelKey(key, bob.publicKey, alice.secretKey, toBase64(bobKem.publicKey))!;
+    expect(unwrapChannelKey(wrapped.nonce, wrapped.wrappedKey, alice.publicKey, bob.secretKey)).toBeNull();
+    expect(
+      unwrapChannelKey(wrapped.nonce, wrapped.wrappedKey, alice.publicKey, bob.secretKey, malloryKem.secretKey)
+    ).toBeNull();
+  });
+
+  it('still opens a classical wrap, which older epochs hold', () => {
+    const wrapped = wrapChannelKey(key, bob.publicKey, alice.secretKey)!;
+    expect(
+      unwrapChannelKey(wrapped.nonce, wrapped.wrappedKey, alice.publicKey, bob.secretKey, bobKem.secretKey)
+    ).toBe(key);
+  });
+
+  it('refuses a malformed X-Wing key', () => {
+    expect(wrapChannelKey(key, bob.publicKey, alice.secretKey, toBase64(new Uint8Array(12)))).toBeNull();
+  });
+});
 
 describe('generateChannelKey', () => {
   it('produces a key of exactly the length secretbox takes', () => {

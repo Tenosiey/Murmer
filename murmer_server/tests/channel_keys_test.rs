@@ -182,7 +182,48 @@ async fn rotation_leaves_the_removed_member_on_the_old_epoch_only() {
     let holders = db::channel_epoch_recipients(&state.db, CH, 2)
         .await
         .unwrap();
-    assert_eq!(holders, vec!["key-alice".to_string()]);
+    assert_eq!(holders, vec![("key-alice".to_string(), false)]);
+}
+
+/// Clients retire classical wraps by rotating once everybody can take a
+/// layered one; the flag that tells them which holders still have one is
+/// read off the stored size, so pin where that line falls.
+#[tokio::test]
+async fn holders_are_reported_with_whether_their_wrap_is_layered() {
+    let state = make_state().await;
+    let classical = "A".repeat(64);
+    let layered = "A".repeat(1580);
+    db::insert_channel_keys(
+        &state.db,
+        CH,
+        1,
+        "key-alice",
+        vec![
+            db::ChannelKeyEntry {
+                recipient_key: "key-alice".into(),
+                nonce: "nonce".into(),
+                wrapped_key: layered,
+            },
+            db::ChannelKeyEntry {
+                recipient_key: "key-bob".into(),
+                nonce: "nonce".into(),
+                wrapped_key: classical,
+            },
+        ],
+    )
+    .await
+    .unwrap();
+    let mut holders = db::channel_epoch_recipients(&state.db, CH, 1)
+        .await
+        .unwrap();
+    holders.sort();
+    assert_eq!(
+        holders,
+        vec![
+            ("key-alice".to_string(), true),
+            ("key-bob".to_string(), false)
+        ]
+    );
 }
 
 #[tokio::test]

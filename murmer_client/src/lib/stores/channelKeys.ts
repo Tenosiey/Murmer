@@ -13,6 +13,10 @@
   - Somebody holds the current epoch who is no longer a member → we rotate to a
     new epoch and do not wrap it for them. This is what makes removing somebody
     from a private channel actually take effect.
+  - The current epoch still has a classical wrap (a member without
+    post-quantum keys got one), and every member can now take a layered
+    one → we rotate, so the epoch's key no longer sits in the database
+    under X25519 alone. See `channel-crypto.ts`.
   - We hold none of the epochs → the channel is locked for us until a member
     who does holds it out. Nothing to do but say so.
 
@@ -28,14 +32,17 @@
   channel key would hand it every message.
 */
 import { get, writable } from 'svelte/store';
-import { loadKeyPair } from '../keypair';
+import { loadKeyPair, seedOf, type KeyPair } from '../keypair';
 import { generateChannelKey, unwrapChannelKey, wrapChannelKey } from '../channel-crypto';
+import { kemKeysFromSeed, verifyPqKeys } from '../pq-keys';
 import { peerKeys } from './peerKeys';
 
 /** One member of an encrypted channel, as the server reports the roster. */
 export interface ChannelKeyMember {
   user: string;
   publicKey: string;
+  /** The member's post-quantum bundle as the server sent it, unverified. */
+  pqKeys?: unknown;
 }
 
 /** What this client knows about one encrypted channel's keys. */
@@ -58,8 +65,12 @@ interface RawChannelKeysFrame {
   epoch?: unknown;
   keys?: unknown;
   holders?: unknown;
+  classicalHolders?: unknown;
   members?: unknown;
 }
+
+/** At most this many wraps per `put-channel-keys` frame; see `put`. */
+const WRAPS_PER_FRAME = 100;
 
 const EMPTY: ChannelKeyState = { keys: {}, epoch: null, locked: false, untrusted: [] };
 
@@ -71,13 +82,39 @@ function parseMembers(value: unknown): ChannelKeyMember[] {
     const item = raw as Record<string, unknown>;
     if (typeof item.user !== 'string' || typeof item.publicKey !== 'string') continue;
     if (!item.user || !item.publicKey) continue;
-    members.push({ user: item.user, publicKey: item.publicKey });
+    members.push({ user: item.user, publicKey: item.publicKey, pqKeys: item.pqKeys });
   }
   return members;
 }
 
 function parseStrings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
+/**
+ * The verified X-Wing key of a member, or null. ML-DSA verification is the
+ * slow part of a `channel-keys` frame, so a bundle that verified once is
+ * remembered by its exact text.
+ */
+const verifiedKem = new Map<string, string | null>();
+function memberKem(member: ChannelKeyMember): string | null {
+  if (member.pqKeys === undefined || member.pqKeys === null) return null;
+  const cacheKey = `${member.publicKey}:${JSON.stringify(member.pqKeys)}`;
+  let kem = verifiedKem.get(cacheKey);
+  if (kem === undefined) {
+    kem = verifyPqKeys(member.pqKeys, member.publicKey)?.kem ?? null;
+    verifiedKem.set(cacheKey, kem);
+  }
+  return kem;
+}
+
+/** Our own X-Wing secret, derived once per identity. */
+let ownKem: { secretKey: string; kem: Uint8Array } | null = null;
+function ownKemSecret(pair: KeyPair): Uint8Array {
+  if (ownKem?.secretKey !== pair.secretKey) {
+    ownKem = { secretKey: pair.secretKey, kem: kemKeysFromSeed(seedOf(pair)).secretKey };
+  }
+  return ownKem.kem;
 }
 
 function createChannelKeyStore() {
@@ -94,9 +131,27 @@ function createChannelKeyStore() {
     return map[channelId] ?? EMPTY;
   }
 
+  /**
+   * A layered wrap is about 1.6 KB of base64, so a large roster no longer
+   * fits one frame under the server's 256 KB limit. The batches go out in
+   * order, our own wrap first: the first opens or joins the epoch, and that
+   * wrap is what lets the following ones extend it.
+   */
   function put(channelId: number, epoch: number, entries: unknown[]): void {
-    if (entries.length === 0) return;
-    send({ type: 'put-channel-keys', channelId, epoch, entries });
+    const own = loadKeyPair().publicKey;
+    const ordered = [...entries].sort(
+      (a, b) =>
+        Number((b as { recipientKey: string }).recipientKey === own) -
+        Number((a as { recipientKey: string }).recipientKey === own)
+    );
+    for (let i = 0; i < ordered.length; i += WRAPS_PER_FRAME) {
+      send({
+        type: 'put-channel-keys',
+        channelId,
+        epoch,
+        entries: ordered.slice(i, i + WRAPS_PER_FRAME)
+      });
+    }
   }
 
   /**
@@ -116,7 +171,12 @@ function createChannelKeyStore() {
         untrusted.push(member.user);
         continue;
       }
-      const wrapped = wrapChannelKey(channelKey, member.publicKey, secretKey);
+      const wrapped = wrapChannelKey(
+        channelKey,
+        member.publicKey,
+        secretKey,
+        memberKem(member) ?? undefined
+      );
       if (!wrapped) {
         untrusted.push(member.user);
         continue;
@@ -191,7 +251,9 @@ function createChannelKeyStore() {
           : null;
       const members = parseMembers(frame.members);
       const holders = new Set(parseStrings(frame.holders));
+      const classicalHolders = parseStrings(frame.classicalHolders);
       const pair = loadKeyPair();
+      const kemSecret = ownKemSecret(pair);
 
       const keys: Record<number, string> = {};
       if (Array.isArray(frame.keys)) {
@@ -210,7 +272,8 @@ function createChannelKeyStore() {
             item.nonce,
             item.wrappedKey,
             item.senderKey,
-            pair.secretKey
+            pair.secretKey,
+            kemSecret
           );
           if (key) keys[item.epoch] = key;
         }
@@ -228,9 +291,15 @@ function createChannelKeyStore() {
       } else if (epoch !== null && current) {
         const memberKeys = new Set(members.map((m) => m.publicKey));
         const departed = [...holders].filter((key) => !memberKeys.has(key));
-        if (departed.length > 0) {
+        // Only once *every* member can take a layered wrap: rotating while
+        // one cannot would hand them a classical wrap of the new epoch too,
+        // and the next connect would rotate again.
+        const upgradable =
+          classicalHolders.length > 0 && members.every((m) => memberKem(m) !== null);
+        if (departed.length > 0 || upgradable) {
           // Somebody lost access. A new epoch they are not wrapped for is the
-          // only thing that actually takes the channel away from them.
+          // only thing that actually takes the channel away from them. The
+          // same new epoch also retires a classical wrap.
           const fresh = generateChannelKey();
           const wrapped = wrapFor(fresh, members, pair.secretKey);
           untrusted = wrapped.untrusted;
