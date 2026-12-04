@@ -178,6 +178,17 @@ pub const BOX_OVERHEAD_BYTES: usize = 16;
 /// size is not a channel key, so the server refuses to store it.
 pub const WRAPPED_CHANNEL_KEY_BYTES: usize = 32 + BOX_OVERHEAD_BYTES;
 
+/// Exact decoded length of a layered (post-quantum) wrap: the 1120-byte
+/// X-Wing ciphertext and the secretbox of the channel key inside the box.
+/// These are the only two sizes a wrap comes in; see `channel-crypto.ts`.
+pub const LAYERED_CHANNEL_KEY_BYTES: usize = 1120 + WRAPPED_CHANNEL_KEY_BYTES + BOX_OVERHEAD_BYTES;
+
+/// Extra plaintext a layered DM may carry over a classical one: two X-Wing
+/// ciphertexts, the message key wrapped under each, the inner authenticator
+/// and the JSON naming both identity keys (`encryptDmLayered`).
+pub const LAYERED_DM_OVERHEAD_BYTES: usize =
+    2 * 1120 + 2 * WRAPPED_CHANNEL_KEY_BYTES + BOX_OVERHEAD_BYTES + 256;
+
 /// Maximum number of wrapped keys accepted in a single `put-channel-keys`
 /// frame. One frame carries at most a full member roster.
 pub const MAX_CHANNEL_KEY_ENTRIES: usize = 500;
@@ -303,3 +314,8 @@ pub const MAX_REMINDER_TEXT_LENGTH: usize = 500;
 /// Two indexed queries against small tables, so the cost is negligible; the
 /// interval is what bounds how late a delivery can be.
 pub const SCHEDULER_TICK_SECONDS: u64 = 10;
+
+/// How long a direct call rings before it ends as missed. Long enough to
+/// find the window, short enough that a call to somebody away from their
+/// desk does not hold the caller in an empty voice session.
+pub const CALL_RING_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);

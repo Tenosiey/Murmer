@@ -9,6 +9,17 @@
   like a DM, so the server stores one opaque blob per member and can open none
   of them.
 
+  A wrap is layered when the member published post-quantum keys (pq-keys.ts):
+  the channel key is first sealed with secretbox under a secret encapsulated
+  to the member's X-Wing key, and that, with the X-Wing ciphertext in front,
+  is what goes into the nacl.box. The box still authenticates the wrapping
+  member — the server must not be able to slip anyone a channel key it chose,
+  and forging that takes a live break, so classical authentication holds for
+  now. The inner layer is what keeps the key confidential against "harvest
+  now, decrypt later": a database copy opened by a future break of X25519
+  still meets ML-KEM. One classical wrap exposes the whole epoch, which is
+  why the store rotates once every member can take a layered one.
+
   Keys are versioned by an integer epoch, carried on every message. Admitting a
   member wraps the current key for them; removing one starts a new epoch that
   is simply never wrapped for them — which is what makes a removal take effect
@@ -34,6 +45,7 @@
 import nacl from 'tweetnacl';
 import { fromBase64, toBase64 } from './keypair';
 import { dhKeys } from './dm-crypto';
+import { ml_kem768_x25519 } from '@noble/post-quantum/hybrid.js';
 import type { AttachmentInfo } from './types';
 
 /** Bytes of a channel key. `nacl.secretbox` takes exactly this many. */
@@ -81,11 +93,19 @@ export function generateChannelKey(): string {
   return toBase64(nacl.randomBytes(CHANNEL_KEY_LENGTH));
 }
 
-/** Seal a channel key for one member. Returns null if either key is malformed. */
+/** Bytes of the X-Wing ciphertext at the front of a layered wrap. */
+const KEM_CIPHERTEXT_LENGTH = ml_kem768_x25519.lengths.cipherText!;
+
+/**
+ * Seal a channel key for one member. With `recipientKem`, the member's
+ * verified X-Wing key, the wrap is layered (see the module comment);
+ * without, it is the classical box alone. Returns null if a key is malformed.
+ */
 export function wrapChannelKey(
   channelKey: string,
   recipientEdPublicKey: string,
-  myEdSecretKey: string
+  myEdSecretKey: string,
+  recipientKem?: string
 ): WrappedChannelKey | null {
   const keys = dhKeys(recipientEdPublicKey, myEdSecretKey);
   if (!keys) return null;
@@ -97,14 +117,30 @@ export function wrapChannelKey(
   }
   if (raw.length !== CHANNEL_KEY_LENGTH) return null;
   const nonce = nacl.randomBytes(nacl.box.nonceLength);
-  const box = nacl.box(raw, nonce, keys.peerPublic, keys.mySecret);
+  let content = raw;
+  if (recipientKem) {
+    let encapsulated: { cipherText: Uint8Array; sharedSecret: Uint8Array };
+    try {
+      encapsulated = ml_kem768_x25519.encapsulate(fromBase64(recipientKem));
+    } catch {
+      return null;
+    }
+    // The shared secret is fresh for this wrap, so reusing the box nonce
+    // under it never repeats a key/nonce pair.
+    const inner = nacl.secretbox(raw, nonce, encapsulated.sharedSecret);
+    content = new Uint8Array(encapsulated.cipherText.length + inner.length);
+    content.set(encapsulated.cipherText);
+    content.set(inner, encapsulated.cipherText.length);
+  }
+  const box = nacl.box(content, nonce, keys.peerPublic, keys.mySecret);
   return { nonce: toBase64(nonce), wrappedKey: toBase64(box) };
 }
 
 /**
  * Open a wrap addressed to us. `senderEdPublicKey` is the member who wrapped
  * it — the box shared secret is symmetric, so their public key plus our secret
- * reproduces what they sealed with.
+ * reproduces what they sealed with. A layered wrap is opened further with our
+ * X-Wing secret; a classical one, which older epochs hold, needs none.
  *
  * Returns the base64 channel key, or null when the wrap does not authenticate
  * (a substituted sender key, a corrupted blob) or does not contain a key of
@@ -114,19 +150,29 @@ export function unwrapChannelKey(
   nonce: string,
   wrappedKey: string,
   senderEdPublicKey: string,
-  myEdSecretKey: string
+  myEdSecretKey: string,
+  myKemSecret?: Uint8Array
 ): string | null {
   const keys = dhKeys(senderEdPublicKey, myEdSecretKey);
   if (!keys) return null;
   try {
+    const nonceBytes = fromBase64(nonce);
     const opened = nacl.box.open(
       fromBase64(wrappedKey),
-      fromBase64(nonce),
+      nonceBytes,
       keys.peerPublic,
       keys.mySecret
     );
-    if (!opened || opened.length !== CHANNEL_KEY_LENGTH) return null;
-    return toBase64(opened);
+    if (!opened) return null;
+    if (opened.length === CHANNEL_KEY_LENGTH) return toBase64(opened);
+    const layered = KEM_CIPHERTEXT_LENGTH + CHANNEL_KEY_LENGTH + nacl.secretbox.overheadLength;
+    if (!myKemSecret || opened.length !== layered) return null;
+    const secret = ml_kem768_x25519.decapsulate(
+      opened.subarray(0, KEM_CIPHERTEXT_LENGTH),
+      myKemSecret
+    );
+    const inner = nacl.secretbox.open(opened.subarray(KEM_CIPHERTEXT_LENGTH), nonceBytes, secret);
+    return inner && inner.length === CHANNEL_KEY_LENGTH ? toBase64(inner) : null;
   } catch {
     return null;
   }

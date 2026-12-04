@@ -8,7 +8,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import nacl from 'tweetnacl';
-import { toBase64 } from '../keypair';
+import { fromBase64, seedOf, toBase64 } from '../keypair';
+import { kemKeysFromSeed, pqKeysFromSeed } from '../pq-keys';
 import { unwrapChannelKey, wrapChannelKey } from '../channel-crypto';
 
 const SERVER = 'wss://one.example/ws';
@@ -233,6 +234,111 @@ describe('channelKeys — distribution', () => {
       bob.publicKey
     );
     expect(get(channelKeys)[CH].untrusted).toEqual(['bob']);
+  });
+});
+
+describe('channelKeys — post-quantum wraps', () => {
+  const key = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCA=';
+  const pq = (who: typeof me) => pqKeysFromSeed(seedOf(who), who.secretKey);
+  const pqRoster = [
+    { user: 'me', publicKey: me.publicKey, pqKeys: pq(me) },
+    { user: 'bob', publicKey: bob.publicKey, pqKeys: pq(bob) }
+  ];
+  const isLayered = (wrappedKey: string) => fromBase64(wrappedKey).length > 48;
+
+  it('layers the wrap for a member with verified post-quantum keys', async () => {
+    const { channelKeys, sent } = await loadStore();
+    channelKeys.receive({ channelId: CH, epoch: null, keys: [], holders: [], members: pqRoster });
+
+    const [write] = puts(sent);
+    expect(write.entries.every((e) => isLayered(e.wrappedKey))).toBe(true);
+    const bobs = write.entries.find((e) => e.recipientKey === bob.publicKey)!;
+    expect(
+      unwrapChannelKey(bobs.nonce, bobs.wrappedKey, me.publicKey, bob.secretKey, kemKeysFromSeed(seedOf(bob)).secretKey)
+    ).not.toBeNull();
+  });
+
+  it('falls back to a classical wrap for a member without them', async () => {
+    const { channelKeys, sent } = await loadStore();
+    channelKeys.receive({
+      channelId: CH,
+      epoch: null,
+      keys: [],
+      holders: [],
+      members: [pqRoster[0], { user: 'bob', publicKey: bob.publicKey }]
+    });
+    const [write] = puts(sent);
+    expect(isLayered(write.entries.find((e) => e.recipientKey === bob.publicKey)!.wrappedKey)).toBe(
+      false
+    );
+  });
+
+  it('does not trust a bundle signed by somebody else', async () => {
+    // The server could otherwise point Bob's wrap at a KEM key it holds.
+    const { channelKeys, sent } = await loadStore();
+    channelKeys.receive({
+      channelId: CH,
+      epoch: null,
+      keys: [],
+      holders: [],
+      members: [pqRoster[0], { user: 'bob', publicKey: bob.publicKey, pqKeys: pq(carol) }]
+    });
+    const [write] = puts(sent);
+    expect(isLayered(write.entries.find((e) => e.recipientKey === bob.publicKey)!.wrappedKey)).toBe(
+      false
+    );
+  });
+
+  it('rotates away from a classical wrap once every member can take a layered one', async () => {
+    const { channelKeys, sent } = await loadStore();
+    channelKeys.receive({
+      channelId: CH,
+      epoch: 1,
+      keys: [wrapForMe(key, 1)],
+      holders: [me.publicKey, bob.publicKey],
+      classicalHolders: [me.publicKey, bob.publicKey],
+      members: pqRoster
+    });
+    const [write] = puts(sent);
+    expect(write.epoch).toBe(2);
+    expect(write.entries.every((e) => isLayered(e.wrappedKey))).toBe(true);
+  });
+
+  it('splits a large roster across frames, its own wrap first', async () => {
+    // Layered wraps are ~1.6 KB each; one frame for 250 of them would pass
+    // the server's frame limit, and a batch without our own wrap ahead of it
+    // would be refused as an extension by a non-holder.
+    const { channelKeys, sent } = await loadStore();
+    const others = Array.from({ length: 249 }, (_, i) => ({
+      user: `m${i}`,
+      publicKey: identity().publicKey
+    }));
+    channelKeys.receive({
+      channelId: CH,
+      epoch: null,
+      keys: [],
+      holders: [],
+      members: [...others, { user: 'me', publicKey: me.publicKey }]
+    });
+    const writes = puts(sent);
+    expect(writes.map((w) => w.entries.length)).toEqual([100, 100, 50]);
+    expect(writes.every((w) => w.epoch === 1)).toBe(true);
+    expect(writes[0].entries[0].recipientKey).toBe(me.publicKey);
+  });
+
+  it('keeps the epoch while a member still has no post-quantum keys', async () => {
+    // Rotating now would wrap the new epoch classically for that member
+    // again, and the next frame would rotate once more.
+    const { channelKeys, sent } = await loadStore();
+    channelKeys.receive({
+      channelId: CH,
+      epoch: 1,
+      keys: [wrapForMe(key, 1)],
+      holders: [me.publicKey, bob.publicKey],
+      classicalHolders: [bob.publicKey],
+      members: [pqRoster[0], { user: 'bob', publicKey: bob.publicKey }]
+    });
+    expect(puts(sent)).toHaveLength(0);
   });
 });
 

@@ -35,7 +35,8 @@ that runs both as a Tauri desktop app and, unchanged, in the browser.
 - **Voice** over peer-to-peer WebRTC, or through the server's optional SFU
   for large channels, with RNNoise noise suppression,
   voice activation or push-to-talk, camera video, screen sharing (several
-  at once, each in its own window), breakout rooms and a soundboard
+  at once, each in its own window), breakout rooms, a soundboard and
+  direct calls from a DM
 - **[End-to-end encryption](#privacy-at-a-glance)** for direct messages
   and, optionally, for private text channels: the server only ever stores
   ciphertext there
@@ -79,6 +80,12 @@ is shaped this way, is [`docs/security.md`](docs/security.md).
   call you join on the SFU (the whole call moves, so nobody in it learns
   your address); the client warns before joining on a server without an
   SFU. An operator can enforce it for everyone with `SFU_ONLY`.
+- **Older DMs and encrypted messages rest on elliptic curves.** Their keys
+  are X25519, which a large enough quantum computer, or a weakness found
+  with other means, would break; anyone holding a copy of the database then
+  could read them. DMs and encrypted channels are sealed post-quantum once
+  both sides, or every member, run a current client, but what was sent
+  before stays exposed. Treat backups of `murmer.db` accordingly.
 - **In the web client the operator serves the code that holds your key.**
   A browser runs whatever JavaScript the server hands it on each load, so a
   modified web client could read your DMs and encrypted channels, on every
@@ -215,6 +222,14 @@ password and stays valid until the password changes. Either way the details
 sit in the URL fragment, which never reaches a web server's logs — but the
 link is still a credential.
 
+**TLS.** Let the reverse proxy negotiate the hybrid post-quantum key
+exchange `X25519MLKEM768`, so traffic recorded today cannot be decrypted
+later. Caddy 2.10 or newer does it by default, and so does nginx built
+against OpenSSL 3.5 or newer, unless an `ssl_ecdh_curve` line restricts the
+groups; remove it or list `X25519MLKEM768` first. Chrome and Firefox show
+the negotiated group under DevTools → Security. Voice is outside the
+proxy's reach: the peers, or the SFU, negotiate it themselves.
+
 **Encrypted channels** are a per-channel choice with real trade-offs: no
 server-side search, no bot posting, no forwarding, polls, link previews or
 moderation filters, and the server still sees each file's size and type.
@@ -296,7 +311,8 @@ under Settings → Updates); how a release is cut is [`agents/skills/releasing.m
 ## Security
 
 Authentication is an Ed25519 signature over a per-connection server
-challenge, uploads ride on that connection, every permission is checked
+challenge, joined by an ML-DSA signature once an account has post-quantum
+keys bound, uploads ride on that connection, every permission is checked
 server-side, and DMs and encrypted channels are opaque to the server. What
 that does and does not protect against is [`docs/security.md`](docs/security.md).
 

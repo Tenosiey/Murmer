@@ -526,6 +526,65 @@ pub fn verify_key_signature(
         .map_err(|_| ProofError::Signature)
 }
 
+/// Domain separator of the message a post-quantum key bundle is signed over;
+/// mirrors `pqKeysMessage` in the client's `pq-keys.ts`.
+const PQ_KEYS_PREFIX: &str = "murmer-pq-keys:v1:";
+
+/// Byte lengths of a version 1 bundle's fields, fixed by the standards:
+/// an X-Wing public key, an ML-DSA-65 public key, an Ed25519 signature and
+/// an ML-DSA-65 signature.
+const PQ_KEYS_LENGTHS: [(&str, usize); 4] =
+    [("kem", 1216), ("dsa", 1952), ("edSig", 64), ("pqSig", 3309)];
+
+/// Check a client's post-quantum key bundle and return the JSON to store, or
+/// `None` when it is malformed or not signed by `public_key`.
+///
+/// Both signatures are checked: the Ed25519 one ties the bundle to the
+/// account, so a member can publish keys for themselves and nobody else, and
+/// the ML-DSA one proves they hold the key they publish, which the login
+/// proof is checked against once the bundle is bound.
+pub fn verify_pq_keys(public_key: &str, bundle: &serde_json::Value) -> Option<String> {
+    if bundle.get("v").and_then(serde_json::Value::as_u64) != Some(1) {
+        return None;
+    }
+    let mut fields = serde_json::Map::new();
+    fields.insert("v".into(), 1.into());
+    for (name, len) in PQ_KEYS_LENGTHS {
+        let value = bundle.get(name)?.as_str()?;
+        if general_purpose::STANDARD.decode(value).ok()?.len() != len {
+            return None;
+        }
+        fields.insert(name.into(), value.into());
+    }
+    let message = format!(
+        "{PQ_KEYS_PREFIX}{}:{}",
+        fields["kem"].as_str()?,
+        fields["dsa"].as_str()?
+    );
+    let ed_sig = fields["edSig"].as_str()?;
+    verify_key_signature(public_key, ed_sig, &message).ok()?;
+    let dsa = fields["dsa"].as_str()?;
+    if !verify_pq_signature(dsa, fields["pqSig"].as_str()?, &message) {
+        return None;
+    }
+    serde_json::to_string(&fields).ok()
+}
+
+/// Check an ML-DSA-65 signature by the base64 public key `dsa` over
+/// `message`. False for anything malformed.
+pub fn verify_pq_signature(dsa: &str, signature: &str, message: &str) -> bool {
+    use aws_lc_rs::signature::{ML_DSA_65, UnparsedPublicKey};
+    let (Ok(key), Ok(sig)) = (
+        general_purpose::STANDARD.decode(dsa),
+        general_purpose::STANDARD.decode(signature),
+    ) else {
+        return false;
+    };
+    UnparsedPublicKey::new(&ML_DSA_65, key)
+        .verify(message.as_bytes(), &sig)
+        .is_ok()
+}
+
 /// Generic name validator for security.
 ///
 /// Validates that a name:

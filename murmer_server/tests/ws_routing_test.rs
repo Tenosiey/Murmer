@@ -19,6 +19,8 @@
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
+use aws_lc_rs::hkdf::{HKDF_SHA256, Salt};
+use aws_lc_rs::signature::{KeyPair as _, ML_DSA_65_SIGNING, PqdsaKeyPair};
 use axum::{Router, routing::get};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use ed25519_dalek::{Signer, SigningKey};
@@ -98,6 +100,16 @@ impl Client {
         name: &'static str,
         password: Option<&str>,
     ) -> Self {
+        Self::connect_with(addr, name, password, None).await
+    }
+
+    /// [`Client::connect_with_password`], also publishing `pq_keys`.
+    async fn connect_with(
+        addr: SocketAddr,
+        name: &'static str,
+        password: Option<&str>,
+        pq_keys: Option<Value>,
+    ) -> Self {
         let (ws, _) = connect_async(format!("ws://{addr}/ws"))
             .await
             .expect("connect");
@@ -113,15 +125,18 @@ impl Client {
             .as_str()
             .unwrap()
             .to_owned();
-        client
-            .send(json!({
-                "type": "presence",
-                "user": name,
-                "publicKey": public_key(name),
-                "signature": STANDARD.encode(key.sign(format!("presence:{challenge}").as_bytes()).to_bytes()),
-                "password": password,
-            }))
-            .await;
+        let mut presence = json!({
+            "type": "presence",
+            "user": name,
+            "publicKey": public_key(name),
+            "signature": STANDARD.encode(key.sign(format!("presence:{challenge}").as_bytes()).to_bytes()),
+            "password": password,
+        });
+        if let Some(bundle) = pq_keys {
+            presence["pqKeys"] = bundle;
+            presence["pqSignature"] = json!(pq_sign(name, &challenge));
+        }
+        client.send(presence).await;
         // Frames are handled in order, so the pong lands after the whole
         // post-auth snapshot.
         client.send(json!({ "type": "ping", "id": name })).await;
@@ -1194,4 +1209,280 @@ async fn a_ban_clears_the_banned_members_scheduled_messages() {
             .expect("list")
             .is_empty()
     );
+}
+
+/// A bundle the client wrote for the seed `signing_key("alice")` uses, so this
+/// also pins the signed message format against `pq-keys.ts`.
+fn alice_pq_keys() -> Value {
+    serde_json::from_str(include_str!("fixtures/pq_keys_alice.json")).expect("fixture")
+}
+
+async fn pq_keys_of(client: &mut Client, user: &str) -> Value {
+    client
+        .send(json!({ "type": "get-user-key", "user": user }))
+        .await;
+    let frames = client
+        .until(|f| f["type"] == "user-key" && f["user"] == user)
+        .await;
+    frames.last().unwrap()["pqKeys"].clone()
+}
+
+#[tokio::test]
+async fn a_published_post_quantum_bundle_is_handed_to_peers() {
+    let addr = start_server().await;
+    let _alice = Client::connect_with(addr, "alice", None, Some(alice_pq_keys())).await;
+    let mut bob = Client::connect(addr, "bob").await;
+    assert_eq!(pq_keys_of(&mut bob, "alice").await, alice_pq_keys());
+    assert_eq!(pq_keys_of(&mut bob, "bob").await, Value::Null);
+}
+
+/// The Ed25519 signature is what ties a bundle to its account: Mallory must
+/// not be able to publish Alice's keys as her own, nor keys she cannot sign.
+/// The login itself still succeeds, since refusing it would lock out a
+/// member over a field they could do without.
+#[tokio::test]
+async fn a_bundle_not_signed_by_the_presenting_key_is_dropped() {
+    let addr = start_server().await;
+    let mut mallory = Client::connect_with(addr, "mallory", None, Some(alice_pq_keys())).await;
+    assert_eq!(pq_keys_of(&mut mallory, "mallory").await, Value::Null);
+
+    let mut tampered = alice_pq_keys();
+    tampered["kem"] = json!(STANDARD.encode([0u8; 1216]));
+    let mut alice = Client::connect_with(addr, "alice", None, Some(tampered)).await;
+    assert_eq!(pq_keys_of(&mut alice, "alice").await, Value::Null);
+}
+
+/// A private, encrypted channel Alice may write keys for.
+async fn create_encrypted_channel(alice: &mut Client) -> i64 {
+    let channel = create_private_channel(alice).await;
+    alice
+        .send(json!({ "type": "set-channel-e2ee", "channelId": channel, "enabled": true }))
+        .await;
+    alice.mark("busy").await;
+    alice.until_mark("alice", "busy").await;
+    channel
+}
+
+/// A wrap entry for `recipient` whose sealed blob is `len` bytes.
+fn wrap_of(recipient: &str, len: usize) -> Value {
+    json!({
+        "recipientKey": public_key(recipient),
+        "nonce": STANDARD.encode([0u8; 24]),
+        "wrappedKey": STANDARD.encode(vec![0u8; len]),
+    })
+}
+
+/// Classical (48 bytes) and layered (1184 bytes) are the only sizes a wrap
+/// comes in, and the roster tells clients who can take a layered one and
+/// whose wrap of the current epoch is still classical.
+#[tokio::test]
+async fn channel_keys_take_layered_wraps_and_report_who_can() {
+    let addr = start_server().await;
+    let mut alice = Client::connect_with(addr, "alice", None, Some(alice_pq_keys())).await;
+    let channel = create_encrypted_channel(&mut alice).await;
+
+    alice
+        .send(json!({
+            "type": "put-channel-keys",
+            "channelId": channel,
+            "epoch": 1,
+            "entries": [wrap_of("alice", 100)],
+        }))
+        .await;
+    let frames = alice
+        .until(|f| f["type"] == "error" || f["type"] == "channel-keys")
+        .await;
+    assert_eq!(frames.last().unwrap()["message"], "invalid-channel-key");
+
+    for (epoch, len) in [(1, 48), (2, 1184)] {
+        alice
+            .send(json!({
+                "type": "put-channel-keys",
+                "channelId": channel,
+                "epoch": epoch,
+                "entries": [wrap_of("alice", len)],
+            }))
+            .await;
+        let frames = alice
+            .until(|f| f["type"] == "error" || f["type"] == "channel-keys")
+            .await;
+        let reply = frames.last().unwrap();
+        assert_eq!(reply["type"], "channel-keys", "a {len}-byte wrap: {reply}");
+        let classical = if len == 48 {
+            json!([public_key("alice")])
+        } else {
+            json!([])
+        };
+        assert_eq!(reply["classicalHolders"], classical);
+        assert_eq!(reply["members"][0]["pqKeys"], alice_pq_keys());
+    }
+}
+
+fn sealed_dm(to: &str, len: usize, v: Option<u64>) -> Value {
+    let mut frame = json!({
+        "type": "dm",
+        "to": to,
+        "nonce": STANDARD.encode([0u8; 24]),
+        "ciphertext": STANDARD.encode(vec![0u8; len]),
+    });
+    if let Some(v) = v {
+        frame["v"] = json!(v);
+    }
+    frame
+}
+
+/// A layered DM carries ~2.4 KB of post-quantum overhead besides its text,
+/// so it may be that much larger, and its `v` must survive storage and the
+/// relay or the recipient would try to open it as a classical box. Any other
+/// `v` is refused rather than stored as something no client can open.
+#[tokio::test]
+async fn a_layered_dm_keeps_its_version_and_its_larger_limit() {
+    let addr = start_server().await;
+    let mut alice = Client::connect(addr, "alice").await;
+    let mut bob = Client::connect(addr, "bob").await;
+
+    // Too big for a classical DM, within a layered one's allowance.
+    alice.send(sealed_dm("bob", 5000, None)).await;
+    let refused = alice.until(|f| f["type"] == "error").await;
+    assert_eq!(refused.last().unwrap()["message"], "message-too-long");
+
+    alice.send(sealed_dm("bob", 5000, Some(2))).await;
+    let delivered = bob.until(|f| f["type"] == "dm").await;
+    let dm = delivered.last().unwrap();
+    assert_eq!(dm["v"], 2);
+    let id = dm["id"].clone();
+
+    alice.send(sealed_dm("bob", 100, Some(3))).await;
+    let refused = alice.until(|f| f["type"] == "error").await;
+    assert_eq!(refused.last().unwrap()["message"], "invalid-dm-payload");
+
+    // An edit back to a classical box drops the version again, in the relay
+    // and in what history hands out later.
+    alice
+        .send(json!({
+            "type": "edit-dm",
+            "id": id,
+            "nonce": STANDARD.encode([0u8; 24]),
+            "ciphertext": STANDARD.encode([0u8; 32]),
+        }))
+        .await;
+    let edited = bob.until(|f| f["type"] == "dm-edited").await;
+    assert!(edited.last().unwrap().get("v").is_none());
+    bob.send(json!({ "type": "load-dm-history", "with": "alice" }))
+        .await;
+    let history = bob.until(|f| f["type"] == "dm-history").await;
+    assert!(history.last().unwrap()["messages"][0].get("v").is_none());
+}
+
+/// The ML-DSA-65 key the client derives for `signing_key(name)`'s seed:
+/// HKDF-SHA256, empty salt, the label `pq-keys.ts` uses. Deriving it here
+/// with a second implementation is what pins that the two agree.
+fn ml_dsa_key(name: &str) -> PqdsaKeyPair {
+    let mut seed = [0u8; 32];
+    seed[..name.len()].copy_from_slice(name.as_bytes());
+    let mut derived = [0u8; 32];
+    Salt::new(HKDF_SHA256, &[])
+        .extract(&seed)
+        .expand(&[b"murmer/ml-dsa-65/v1"], HKDF_SHA256)
+        .expect("expand")
+        .fill(&mut derived)
+        .expect("fill");
+    PqdsaKeyPair::from_seed(&ML_DSA_65_SIGNING, &derived).expect("ml-dsa key")
+}
+
+fn pq_sign(name: &str, challenge: &str) -> String {
+    let key = ml_dsa_key(name);
+    let mut signature = vec![0u8; 3309];
+    let len = key
+        .sign(format!("presence:{challenge}").as_bytes(), &mut signature)
+        .expect("sign");
+    STANDARD.encode(&signature[..len])
+}
+
+/// Alice's presence on a fresh socket, signed with Ed25519 and optionally
+/// with an ML-DSA signature, and every frame the server sends until it closes
+/// or answers the following ping.
+async fn presence_frames(addr: SocketAddr, pq_signer: Option<&str>) -> Vec<Value> {
+    let (mut ws, _) = connect_async(format!("ws://{addr}/ws"))
+        .await
+        .expect("connect");
+    let Some(Ok(Message::Text(greeting))) = ws.next().await else {
+        panic!("no challenge");
+    };
+    let greeting: Value = serde_json::from_str(&greeting).unwrap();
+    let challenge = greeting["challenge"].as_str().unwrap().to_owned();
+    let signature = signing_key("alice").sign(format!("presence:{challenge}").as_bytes());
+    let mut presence = json!({
+        "type": "presence",
+        "user": "alice",
+        "publicKey": public_key("alice"),
+        "signature": STANDARD.encode(signature.to_bytes()),
+    });
+    if let Some(signer) = pq_signer {
+        presence["pqSignature"] = json!(pq_sign(signer, &challenge));
+    }
+    ws.send(Message::text(presence.to_string()))
+        .await
+        .expect("send");
+    ws.send(Message::text(
+        json!({ "type": "ping", "id": "x" }).to_string(),
+    ))
+    .await
+    .expect("send");
+    let mut seen = Vec::new();
+    loop {
+        let next = tokio::time::timeout(Duration::from_secs(5), ws.next())
+            .await
+            .unwrap_or_else(|_| panic!("neither closed nor answered; saw {seen:?}"));
+        match next {
+            Some(Ok(Message::Text(text))) => {
+                let frame: Value = serde_json::from_str(&text).expect("json frame");
+                let done = frame["type"] == "pong";
+                seen.push(frame);
+                if done {
+                    return seen;
+                }
+            }
+            Some(Ok(_)) => {}
+            Some(Err(_)) | None => return seen,
+        }
+    }
+}
+
+#[test]
+fn the_derived_ml_dsa_key_is_the_one_the_client_publishes() {
+    let fixture = alice_pq_keys();
+    assert_eq!(
+        STANDARD.encode(ml_dsa_key("alice").public_key().as_ref()),
+        fixture["dsa"].as_str().unwrap()
+    );
+}
+
+/// Once an account has post-quantum keys bound, Ed25519 alone no longer
+/// logs it in: that is the future the keys exist for, an Ed25519 key in
+/// somebody else's hands. The presence must also carry an ML-DSA signature
+/// over the challenge by the bound key.
+#[tokio::test]
+async fn a_bound_account_needs_its_ml_dsa_signature_to_log_in() {
+    let addr = start_server().await;
+    drop(Client::connect_with(addr, "alice", None, Some(alice_pq_keys())).await);
+
+    let refused = json!({ "type": "error", "message": "invalid-pq-signature" });
+    let without = presence_frames(addr, None).await;
+    assert_eq!(without.first(), Some(&refused), "{without:?}");
+    let wrong_key = presence_frames(addr, Some("mallory")).await;
+    assert_eq!(wrong_key.first(), Some(&refused), "{wrong_key:?}");
+
+    let signed = presence_frames(addr, Some("alice")).await;
+    assert!(!signed.contains(&refused), "{signed:?}");
+    assert!(signed.iter().any(|f| f["type"] == "pong"), "{signed:?}");
+}
+
+/// Without a bound bundle, nothing changes: an account that never ran a
+/// post-quantum client still logs in with Ed25519 alone.
+#[tokio::test]
+async fn an_account_without_bound_keys_logs_in_as_before() {
+    let addr = start_server().await;
+    let frames = presence_frames(addr, None).await;
+    assert!(frames.iter().any(|f| f["type"] == "pong"), "{frames:?}");
 }

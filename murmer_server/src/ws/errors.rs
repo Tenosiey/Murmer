@@ -20,6 +20,11 @@ pub const AUTH_RATE_LIMIT: &str = r#"{"type":"error","message":"auth-rate-limit"
 
 pub const INVALID_SIGNATURE: &str = r#"{"type":"error","message":"invalid-signature"}"#;
 
+/// The account has post-quantum keys bound, and the presence did not carry
+/// a valid ML-DSA signature over the challenge: an outdated client, or an
+/// Ed25519 key in somebody else's hands.
+pub const INVALID_PQ_SIGNATURE: &str = r#"{"type":"error","message":"invalid-pq-signature"}"#;
+
 pub const INVALID_SIGNATURE_FORMAT: &str =
     r#"{"type":"error","message":"invalid-signature-format"}"#;
 
@@ -584,3 +589,11 @@ pub const POKE_UNAVAILABLE: &str = r#"{"type":"error","message":"poke-unavailabl
 
 /// The sender poked again inside the cooldown.
 pub const POKE_COOLDOWN: &str = r#"{"type":"error","message":"poke-cooldown"}"#;
+
+/// The callee is not online, is the caller, or is not a member at all. One
+/// code for all three, as for a poke: someone appearing offline must answer
+/// exactly like someone who is gone.
+pub const CALL_UNAVAILABLE: &str = r#"{"type":"error","message":"call-unavailable"}"#;
+
+/// The caller or the callee is already in a direct call, ringing or answered.
+pub const CALL_BUSY: &str = r#"{"type":"error","message":"call-busy"}"#;

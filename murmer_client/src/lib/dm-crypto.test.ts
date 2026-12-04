@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import nacl from 'tweetnacl';
-import { decryptDm, dmFingerprint, encryptDm } from './dm-crypto';
-import { toBase64 } from './keypair';
+import { decryptDm, decryptDmLayered, dmFingerprint, encryptDm, encryptDmLayered } from './dm-crypto';
+import { kemKeysFromSeed } from './pq-keys';
+import { seedOf, toBase64 } from './keypair';
 
 /** A fresh Ed25519 identity, the same shape `keypair.ts` persists. */
 function identity() {
@@ -93,6 +94,60 @@ describe('encryptDm / decryptDm', () => {
   it('returns null rather than throwing on a malformed payload', () => {
     expect(decryptDm('not base64!!', 'also bad', bob.publicKey, alice.secretKey)).toBeNull();
     expect(decryptDm('', '', bob.publicKey, alice.secretKey)).toBeNull();
+  });
+});
+
+describe('encryptDmLayered / decryptDmLayered', () => {
+  const aliceKem = kemKeysFromSeed(seedOf(alice));
+  const bobKem = kemKeysFromSeed(seedOf(bob));
+  const malloryKem = kemKeysFromSeed(seedOf(mallory));
+  const seal = (text: string) =>
+    encryptDmLayered(text, bob.publicKey, toBase64(bobKem.publicKey), alice, aliceKem.publicKey)!;
+
+  it('lets the recipient and the sender read it', () => {
+    const box = seal('hallo bob 🌍');
+    expect(box.v).toBe(2);
+    expect(decryptDmLayered(box.nonce, box.ciphertext, alice.publicKey, bob, bobKem.secretKey, false)).toBe(
+      'hallo bob 🌍'
+    );
+    expect(decryptDmLayered(box.nonce, box.ciphertext, bob.publicKey, alice, aliceKem.secretKey, true)).toBe(
+      'hallo bob 🌍'
+    );
+  });
+
+  it('stays shut to the box keys with the wrong X-Wing secret', () => {
+    // What a future break of X25519 leaves an attacker holding a database copy.
+    const box = seal('secret');
+    expect(
+      decryptDmLayered(box.nonce, box.ciphertext, alice.publicKey, bob, malloryKem.secretKey, false)
+    ).toBeNull();
+    expect(decryptDm(box.nonce, box.ciphertext, alice.publicKey, bob.secretKey)).not.toBe('secret');
+  });
+
+  it("refuses the sender's own message shown back to them as the peer's", () => {
+    // P3-02: with a symmetric box the server could relay Alice's words to
+    // Alice as if Bob had said them. The keys inside now say who wrote it.
+    const box = seal('I said this');
+    expect(
+      decryptDmLayered(box.nonce, box.ciphertext, bob.publicKey, alice, aliceKem.secretKey, false)
+    ).toBeNull();
+  });
+
+  it('is unreadable to a third party and refuses tampering', () => {
+    const box = seal('hi');
+    expect(
+      decryptDmLayered(box.nonce, box.ciphertext, alice.publicKey, mallory, malloryKem.secretKey, false)
+    ).toBeNull();
+    const bytes = Uint8Array.from(atob(box.ciphertext), (c) => c.charCodeAt(0));
+    bytes[bytes.length - 1] ^= 1;
+    expect(
+      decryptDmLayered(box.nonce, toBase64(bytes), alice.publicKey, bob, bobKem.secretKey, false)
+    ).toBeNull();
+  });
+
+  it('returns null rather than throwing on a malformed key or payload', () => {
+    expect(encryptDmLayered('x', bob.publicKey, 'nope', alice, aliceKem.publicKey)).toBeNull();
+    expect(decryptDmLayered('!!', '!!', alice.publicKey, bob, bobKem.secretKey, false)).toBeNull();
   });
 });
 

@@ -101,7 +101,8 @@
     stopCamera
   } from '#lib/stores/webcam.ts';
   import WebcamStage from '#lib/components/WebcamStage.svelte';
-  import { loadKeyPair, sign } from '#lib/keypair.ts';
+  import { loadKeyPair, seedOf, sign } from '#lib/keypair.ts';
+  import { pqKeysFromSeed, pqSign } from '#lib/pq-keys.ts';
   import { httpBaseFromWs } from '#lib/server-url.ts';
   import { connection, connectionError } from '#lib/stores/connection.ts';
   import { reconnectDelay } from '#lib/websocket-manager.ts';
@@ -151,6 +152,8 @@
   import { fileDrop } from '#lib/chat/fileDrop.ts';
   import { groupMentionsIn } from '#lib/chat/mentions.ts';
   import { t } from '#lib/i18n/index.ts';
+  import CallBanner from '#lib/components/CallBanner.svelte';
+  import { setCallVoiceHooks } from '#lib/stores/calls.ts';
 
   let message = $state('');
   let composer: MessageComposer | undefined = $state();
@@ -401,7 +404,11 @@
           password: entry?.password,
           invite: entry?.invite,
           appVersion: APP_VERSION,
-          status: statuses.chosen()
+          status: statuses.chosen(),
+          // Re-sent on every connect: it is how a server that predates the
+          // bundle, or a restored identity, comes to hold it. See pq-keys.ts.
+          pqKeys: pqKeysFromSeed(seedOf(kp), kp.secretKey),
+          pqSignature: pqSign(seedOf(kp), `presence:${challenge}`)
         });
       }
       // Presence response already loads history for the default channel,
@@ -415,8 +422,11 @@
       }
       // The server dropped us from voice with the old connection, so rejoin
       // the call too rather than sit in it with nobody signaling.
+      // A direct call ended with the old connection, though; there is no
+      // call left to rejoin.
       if (inVoice && currentVoiceChannelId !== null) {
-        void joinVoiceChannel(currentVoiceChannelId);
+        if (currentVoiceChannelId < 0) leaveVoice();
+        else void joinVoiceChannel(currentVoiceChannelId);
       }
       ping.start();
       await scrollBottom();
@@ -555,6 +565,13 @@
     connectToServer();
     // Voice hotkeys also fire as OS-level global shortcuts while another
     // window has focus (Tauri shell only; a no-op in the plain browser).
+    setCallVoiceHooks({
+      join: (id) => void joinVoiceChannel(id),
+      // By the time a call ends we may already have moved to a channel.
+      leave: (id) => {
+        if (inVoice && currentVoiceChannelId === id) leaveVoice();
+      }
+    });
     setGlobalHotkeyActions({
       toggleMic: toggleMicrophone,
       toggleDeafen: toggleOutput,
@@ -595,6 +612,7 @@
       expiryTicker = null;
     }
     clearGlobalHotkeyActions();
+    setCallVoiceHooks(null);
   });
 
   let stopAutoAway: (() => void) | null = null;
@@ -1769,6 +1787,7 @@
       {/if}
 
       <DmPanel />
+      <CallBanner />
 
       {#each $voice as peer (peer.id)}
         <audio autoplay use:remoteAudio={{ stream: peer.stream, userId: peer.id }}></audio>

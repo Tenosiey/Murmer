@@ -44,6 +44,53 @@ from the exporter, so a drift in either one fails the suite.
 Key pairs live in `localStorage`. That is acceptable for the prototype;
 evaluate more secure storage before calling this production-ready.
 
+### Post-quantum keys
+
+Every public-key algorithm Murmer itself uses rests on Curve25519: the
+Ed25519 identity and the X25519 keys DMs and channel-key wraps are sealed
+to. Those ciphertexts and every public key sit in the database, so a copy
+taken today is enough to read them once Curve25519 falls, to a quantum
+computer or otherwise. Moving the sealing to post-quantum keys is how that
+window closes; until it has, the README tells operators so.
+
+The first step is a key bundle each client publishes in its `presence`
+(`murmer_client/src/lib/pq-keys.ts`): an X-Wing key (ML-KEM-768 + X25519)
+for sealing, and an ML-DSA-65 key that is to become the post-quantum
+identity. Three decisions carry it:
+
+- **Derived from the seed**, with HKDF and a per-purpose label, so the
+  recovery file and the BIP39 phrase restore these keys without a format
+  change. A broken Ed25519 key yields its scalar, a hash of the seed, not
+  the seed, so the derived keys outlive it.
+- **Signed by both keys.** The Ed25519 signature ties the bundle to the
+  account, the ML-DSA one proves the key is held. The server checks both
+  (`security::verify_pq_keys`, ML-DSA through aws-lc-rs); a bundle that
+  fails is dropped without refusing the login. Clients check both too
+  (`verifyPqKeys`) against the identity key they pinned, which is what pins
+  the bundle: a server cannot hand out its own without swapping the
+  identity key too. The ML-DSA key has to be bound this way *while* Ed25519
+  still holds; afterwards anyone could bind one for anyone.
+- **Hybrid.** X-Wing stays secure while either half does; the lattice
+  schemes are young enough to hedge.
+
+`get-user-key` answers with the bundle as `pqKeys`, and so does every
+member entry of `channel-keys`. Channel-key wraps seal to it (see
+[Encrypted channels](#post-quantum-wraps)), and so do DMs (see
+[Direct messages](#direct-messages)).
+
+**The bundle is bound like the name: first one wins.** From then on every
+`presence` of that account must also carry `pqSignature`, an ML-DSA-65
+signature over the same `presence:<challenge>` by the bound key
+(`verify_pq_proof` in `auth.rs`), or it is refused with
+`invalid-pq-signature`. That is what the binding is for: Ed25519 alone
+would admit whoever breaks it, and a replaceable bundle would let them bind
+an ML-DSA key of their own. An account that never sent a bundle still logs
+in with Ed25519 alone, so this protects members from the moment their
+first post-quantum client connected, not before. An outdated client of an
+account that has bound keys can no longer log in to that server; restoring
+the identity from its backup brings the same keys back. `unbind-name`
+releases the bundle with the name.
+
 ### Replay protection
 
 Every connection is greeted with `{"type":"auth-challenge","challenge":…}`,
@@ -95,6 +142,21 @@ the frame verbatim. **It must never gain a plaintext DM path.** Clients fetch
 a peer's key with the `get-user-key` frame, answered from the `user_keys`
 binding; users without a binding — bots, for instance — cannot receive DMs.
 
+When the peer published post-quantum keys, a DM is **layered** and sent
+with `v: 2` (`encryptDmLayered`). The text is sealed under a fresh message
+key, which is wrapped under secrets encapsulated to both parties' X-Wing
+keys, the sender's own included so they can re-read it, and all of that
+goes into the same box. The box keeps authenticating the sender; the inner
+layer is what a future break of X25519 meets in a database copy. The sealed
+text also names both identity keys, checked on open, so the server can no
+longer relay someone's own message back to them as the peer's. It does not
+stop a replay or a reorder of genuine messages. The server keeps `v` with
+the frame, allows a layered DM the extra ~2.4 KB, and refuses any other
+`v`. A DM to a peer without keys stays classical, and so does everything
+sent before: those stay readable to anyone holding the database once X25519
+falls. A server that withholds a peer's bundle keeps their DMs classical;
+it is the key directory either way.
+
 Only the sender can edit or delete a DM (`edit-dm`, `delete-dm`). An edit is
 a fresh sealed payload through the same validation, so it is no plaintext
 path either; a delete removes the single stored row, which is both sides'
@@ -132,7 +194,7 @@ Split of responsibility:
 - **Crypto** — `murmer_client/src/lib/channel-crypto.ts`.
 - **Policy** — `stores/channelKeys.ts`: open epoch 1, hand the current key to
   a member who lacks it, rotate to a new epoch when a holder is no longer a
-  member. This is what the tests there pin down, because *a rotation that
+  member or a classical wrap can be retired. This is what the tests there pin down, because *a rotation that
   does not happen looks exactly like a working channel*.
 - **Storage** — `ws/handlers/channel_keys.rs` and `db/channel_keys.rs`. The
   server is a dumb store plus a member directory: `get-channel-keys` returns
@@ -162,6 +224,35 @@ re-open them; `decryptPending` is the "waiting for the key" state,
 `channelKeys.ts` is deliberately a **leaf module**: the chat store injects
 its transport with `setTransport` rather than being imported back, which is
 what keeps the rotation policy unit-testable without a WebSocket.
+
+### Post-quantum wraps
+
+A member whose bundle verifies gets a **layered** wrap: the channel key is
+sealed with secretbox under a secret encapsulated to their X-Wing key, and
+that, behind the X-Wing ciphertext, goes into the usual `nacl.box`
+(`wrapChannelKey`). The box stays because it authenticates the member who
+wrapped, which is what stops the server from handing anyone a channel key
+of its choosing; forging it takes a live break, so classical authentication
+holds for now. The inner layer is what a future break of X25519 meets in a
+database copy.
+
+A member without a bundle (an older client) still gets the classical wrap,
+so the channel keeps working, but one classical wrap exposes the whole
+epoch. The server therefore reports, as `classicalHolders`, whose wrap of
+the current epoch is classical, read off its size; the handler stores only
+the two sizes a wrap comes in. `stores/channelKeys.ts` rotates to a new
+epoch as soon as there is one *and* every member's bundle verifies, never
+before, or it would wrap the new epoch classically again and rotate on
+every frame. Older epochs keep their classical wraps: they are history,
+and what was sealed under them stays exposed to that future break.
+
+Wraps go out in batches of 100, the writer's own first, because layered
+wraps for a large roster would pass the 256 KB frame limit and a batch is
+only accepted as an extension from someone who already holds the epoch.
+
+An operator can withhold a member's bundle and so keep their wraps
+classical. That is the same trust the roster already asks of the server,
+see below.
 
 ### Why private-channel only
 
