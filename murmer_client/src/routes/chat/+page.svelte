@@ -407,7 +407,7 @@
           status: statuses.chosen(),
           // Re-sent on every connect: it is how a server that predates the
           // bundle, or a restored identity, comes to hold it. See pq-keys.ts.
-          pqKeys: (await pqKeysFromSeed(seedOf(kp), kp.secretKey)).bundle
+          pqKeys: pqKeysFromSeed(seedOf(kp), kp.secretKey)
         });
       }
       // Presence response already loads history for the default channel,
