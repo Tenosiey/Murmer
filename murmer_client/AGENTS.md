@@ -42,6 +42,7 @@ The desktop shell logs to stdout; set `RUST_LOG` to change its verbosity.
 | `src/lib/wiki/` | Channel wiki: slug rules, `[[wikilink]]`, the pure line diff |
 | `src/lib/channel-crypto.ts` | Sealing and key wrapping for encrypted channels |
 | `src/lib/dm-crypto.ts` | The identity→X25519 conversion DMs and channels share |
+| `src/lib/pq-keys.ts` | The post-quantum key bundle derived from the identity seed |
 | `src/lib/identity.ts` | Identity backup/restore formats — [`../agents/skills/crypto-changes.md`](../agents/skills/crypto-changes.md) |
 | `src/lib/i18n/` | UI string lookup `t()` and the English catalog `en.ts`; a new language is one more catalog file |
 | `src/lib/upload.ts` | Signed `/upload` bodies — always build them with `uploadForm` |

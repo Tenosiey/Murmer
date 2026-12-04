@@ -44,6 +44,15 @@ on any format.
 
 Nothing in `identity.ts` may reach for `localStorage` or a store.
 
+### The derivation labels are part of the format
+
+`pq-keys.ts` derives the post-quantum keys from the identity seed with HKDF
+under labels such as `murmer/x-wing/v1`. Those labels are as much a promise
+as the backup formats: change one and every restored identity derives a
+different key, which can no longer open what was sealed to the old one. A
+new algorithm gets a new label and a new bundle version; an existing label
+never changes.
+
 ### Never bypass the pin
 
 `stores/peerKeys.ts` pins each peer's identity key per server URL. It is
@@ -90,7 +99,7 @@ WebSocket. Do not make it depend on the chat store.
 ## Before finishing
 
 - Extend the tests that pin the behaviour you changed —
-  `identity.test.ts`, `peerKeys.test.ts`, `channelKeys.test.ts`,
+  `identity.test.ts`, `pq-keys.test.ts`, `peerKeys.test.ts`, `channelKeys.test.ts`,
   `tests/channel_keys_test.rs`.
 - Document the reasoning inline. The repo asks for inline comments on
   security-sensitive logic specifically because these paths look arbitrary

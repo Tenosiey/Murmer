@@ -298,6 +298,7 @@ pub(super) async fn handle_load_dm_history(
 /// need to encrypt direct messages for that user. Answered from the
 /// persistent first-connection binding; `publicKey` is `null` when the name
 /// has no binding (e.g. bots), meaning the user cannot receive encrypted DMs.
+/// `pqKeys` is the post-quantum bundle the user published, or `null`.
 pub(super) async fn handle_get_user_key(
     state: &Arc<AppState>,
     sender: &mut SplitSink<WebSocket, Message>,
@@ -308,10 +309,20 @@ pub(super) async fn handle_get_user_key(
         _ => return,
     };
     let key = lookup_user_key(state, &user).await;
+    // The bundle travels as the object the client signed; clients verify it
+    // against `publicKey` before using it (`verifyPqKeys`).
+    let pq_keys = match db::get_user_pq_keys(&state.db, &user).await {
+        Ok(bundle) => bundle.and_then(|b| serde_json::from_str::<Value>(&b).ok()),
+        Err(e) => {
+            error!("Failed to look up post-quantum keys for {user}: {e}");
+            None
+        }
+    };
     let msg = serde_json::json!({
         "type": "user-key",
         "user": user,
         "publicKey": key,
+        "pqKeys": pq_keys,
     });
     send_json(sender, &msg).await;
 }

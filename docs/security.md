@@ -44,6 +44,39 @@ from the exporter, so a drift in either one fails the suite.
 Key pairs live in `localStorage`. That is acceptable for the prototype;
 evaluate more secure storage before calling this production-ready.
 
+### Post-quantum keys
+
+Every public-key algorithm Murmer itself uses rests on Curve25519: the
+Ed25519 identity and the X25519 keys DMs and channel-key wraps are sealed
+to. Those ciphertexts and every public key sit in the database, so a copy
+taken today is enough to read them once Curve25519 falls, to a quantum
+computer or otherwise. Moving the sealing to post-quantum keys is how that
+window closes; until it has, the README tells operators so.
+
+The first step is a key bundle each client publishes in its `presence`
+(`murmer_client/src/lib/pq-keys.ts`): an X-Wing key (ML-KEM-768 + X25519)
+for sealing, and an ML-DSA-65 key that is to become the post-quantum
+identity. Three decisions carry it:
+
+- **Derived from the seed**, with HKDF and a per-purpose label, so the
+  recovery file and the BIP39 phrase restore these keys without a format
+  change. A broken Ed25519 key yields its scalar, a hash of the seed, not
+  the seed, so the derived keys outlive it.
+- **Signed by both keys.** The Ed25519 signature ties the bundle to the
+  account, and is what the server checks (`security::verify_pq_keys`); a
+  bundle that fails is dropped without refusing the login. The ML-DSA
+  signature proves the key is held, and clients check both
+  (`verifyPqKeys`) against the identity key they pinned, which is what pins
+  the bundle: a server cannot hand out its own without swapping the
+  identity key too. The ML-DSA key has to be bound this way *while* Ed25519
+  still holds; afterwards anyone could bind one for anyone.
+- **Hybrid.** X-Wing stays secure while either half does; the lattice
+  schemes are young enough to hedge.
+
+`get-user-key` answers with the bundle as `pqKeys`. Nothing seals to it
+yet: channel-key wraps and then DMs move to it next, and `presence` gains an
+ML-DSA signature after that.
+
 ### Replay protection
 
 Every connection is greeted with `{"type":"auth-challenge","challenge":…}`,

@@ -98,6 +98,16 @@ impl Client {
         name: &'static str,
         password: Option<&str>,
     ) -> Self {
+        Self::connect_with(addr, name, password, None).await
+    }
+
+    /// [`Client::connect_with_password`], also publishing `pq_keys`.
+    async fn connect_with(
+        addr: SocketAddr,
+        name: &'static str,
+        password: Option<&str>,
+        pq_keys: Option<Value>,
+    ) -> Self {
         let (ws, _) = connect_async(format!("ws://{addr}/ws"))
             .await
             .expect("connect");
@@ -113,15 +123,17 @@ impl Client {
             .as_str()
             .unwrap()
             .to_owned();
-        client
-            .send(json!({
-                "type": "presence",
-                "user": name,
-                "publicKey": public_key(name),
-                "signature": STANDARD.encode(key.sign(format!("presence:{challenge}").as_bytes()).to_bytes()),
-                "password": password,
-            }))
-            .await;
+        let mut presence = json!({
+            "type": "presence",
+            "user": name,
+            "publicKey": public_key(name),
+            "signature": STANDARD.encode(key.sign(format!("presence:{challenge}").as_bytes()).to_bytes()),
+            "password": password,
+        });
+        if let Some(bundle) = pq_keys {
+            presence["pqKeys"] = bundle;
+        }
+        client.send(presence).await;
         // Frames are handled in order, so the pong lands after the whole
         // post-auth snapshot.
         client.send(json!({ "type": "ping", "id": name })).await;
@@ -1194,4 +1206,45 @@ async fn a_ban_clears_the_banned_members_scheduled_messages() {
             .expect("list")
             .is_empty()
     );
+}
+
+/// A bundle the client wrote for the seed `signing_key("alice")` uses, so this
+/// also pins the signed message format against `pq-keys.ts`.
+fn alice_pq_keys() -> Value {
+    serde_json::from_str(include_str!("fixtures/pq_keys_alice.json")).expect("fixture")
+}
+
+async fn pq_keys_of(client: &mut Client, user: &str) -> Value {
+    client
+        .send(json!({ "type": "get-user-key", "user": user }))
+        .await;
+    let frames = client
+        .until(|f| f["type"] == "user-key" && f["user"] == user)
+        .await;
+    frames.last().unwrap()["pqKeys"].clone()
+}
+
+#[tokio::test]
+async fn a_published_post_quantum_bundle_is_handed_to_peers() {
+    let addr = start_server().await;
+    let _alice = Client::connect_with(addr, "alice", None, Some(alice_pq_keys())).await;
+    let mut bob = Client::connect(addr, "bob").await;
+    assert_eq!(pq_keys_of(&mut bob, "alice").await, alice_pq_keys());
+    assert_eq!(pq_keys_of(&mut bob, "bob").await, Value::Null);
+}
+
+/// The Ed25519 signature is what ties a bundle to its account: Mallory must
+/// not be able to publish Alice's keys as her own, nor keys she cannot sign.
+/// The login itself still succeeds, since refusing it would lock out a
+/// member over a field they could do without.
+#[tokio::test]
+async fn a_bundle_not_signed_by_the_presenting_key_is_dropped() {
+    let addr = start_server().await;
+    let mut mallory = Client::connect_with(addr, "mallory", None, Some(alice_pq_keys())).await;
+    assert_eq!(pq_keys_of(&mut mallory, "mallory").await, Value::Null);
+
+    let mut tampered = alice_pq_keys();
+    tampered["kem"] = json!(STANDARD.encode([0u8; 1216]));
+    let mut alice = Client::connect_with(addr, "alice", None, Some(tampered)).await;
+    assert_eq!(pq_keys_of(&mut alice, "alice").await, Value::Null);
 }

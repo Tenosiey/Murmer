@@ -526,6 +526,47 @@ pub fn verify_key_signature(
         .map_err(|_| ProofError::Signature)
 }
 
+/// Domain separator of the message a post-quantum key bundle is signed over;
+/// mirrors `pqKeysMessage` in the client's `pq-keys.ts`.
+const PQ_KEYS_PREFIX: &str = "murmer-pq-keys:v1:";
+
+/// Byte lengths of a version 1 bundle's fields, fixed by the standards:
+/// an X-Wing public key, an ML-DSA-65 public key, an Ed25519 signature and
+/// an ML-DSA-65 signature.
+const PQ_KEYS_LENGTHS: [(&str, usize); 4] =
+    [("kem", 1216), ("dsa", 1952), ("edSig", 64), ("pqSig", 3309)];
+
+/// Check a client's post-quantum key bundle and return the JSON to store, or
+/// `None` when it is malformed or not signed by `public_key`.
+///
+/// Only the Ed25519 signature is checked here: that is what ties the bundle
+/// to the account, so a member can publish keys for themselves and nobody
+/// else. The ML-DSA signature, which proves the member holds the key they
+/// publish, is left to the clients that use the bundle (`verifyPqKeys`);
+/// the server never encrypts or verifies with these keys itself.
+pub fn verify_pq_keys(public_key: &str, bundle: &serde_json::Value) -> Option<String> {
+    if bundle.get("v").and_then(serde_json::Value::as_u64) != Some(1) {
+        return None;
+    }
+    let mut fields = serde_json::Map::new();
+    fields.insert("v".into(), 1.into());
+    for (name, len) in PQ_KEYS_LENGTHS {
+        let value = bundle.get(name)?.as_str()?;
+        if general_purpose::STANDARD.decode(value).ok()?.len() != len {
+            return None;
+        }
+        fields.insert(name.into(), value.into());
+    }
+    let message = format!(
+        "{PQ_KEYS_PREFIX}{}:{}",
+        fields["kem"].as_str()?,
+        fields["dsa"].as_str()?
+    );
+    let ed_sig = fields["edSig"].as_str()?;
+    verify_key_signature(public_key, ed_sig, &message).ok()?;
+    serde_json::to_string(&fields).ok()
+}
+
 /// Generic name validator for security.
 ///
 /// Validates that a name:
