@@ -79,6 +79,19 @@ export function ownKemKeys(pair: KeyPair): { publicKey: Uint8Array; secretKey: U
   return ownKem.keys;
 }
 
+function dsaKeysFromSeed(seed: Uint8Array): { publicKey: Uint8Array; secretKey: Uint8Array } {
+  return ml_dsa65.keygen(derive(seed, 'murmer/ml-dsa-65/v1'));
+}
+
+/**
+ * ML-DSA-65 signature over `text` with the seed's post-quantum identity key.
+ * `presence` carries one over its challenge beside the Ed25519 one: once the
+ * server has bound our bundle, it no longer admits Ed25519 alone.
+ */
+export function pqSign(seed: Uint8Array, text: string): string {
+  return toBase64(ml_dsa65.sign(encoder.encode(text), dsaKeysFromSeed(seed).secretKey));
+}
+
 /**
  * The signed public bundle a seed produces. Deterministic in the keys (the
  * same seed is the same bundle on every server); the ML-DSA signature is
@@ -86,7 +99,7 @@ export function ownKemKeys(pair: KeyPair): { publicKey: Uint8Array; secretKey: U
  */
 export function pqKeysFromSeed(seed: Uint8Array, edSecretKey: string): PqKeyBundle {
   const kem = toBase64(kemKeysFromSeed(seed).publicKey);
-  const dsaPair = ml_dsa65.keygen(derive(seed, 'murmer/ml-dsa-65/v1'));
+  const dsaPair = dsaKeysFromSeed(seed);
   const dsa = toBase64(dsaPair.publicKey);
   const message = pqKeysMessage(PQ_KEYS_VERSION, kem, dsa);
   return {

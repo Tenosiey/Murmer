@@ -1733,6 +1733,8 @@ export const en = {
   'error.auth-rate-limit': 'Too many connection attempts. Please wait a moment and try again.',
   'error.invalid-signature': 'Authentication failed: invalid signature.',
   'error.invalid-signature-format': 'Authentication failed: invalid signature.',
+  'error.invalid-pq-signature':
+    'This account is protected by a post-quantum key on this server. Update Murmer to sign in.',
   'error.invalid-public-key': 'Authentication failed: invalid key.',
   'error.invalid-key-length': 'Authentication failed: invalid key.',
   'error.invalid-encoding': 'Authentication failed: invalid key encoding.',
