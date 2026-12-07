@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.6
 # Build from the repo root: docker build -f murmer_server/Dockerfile .
-FROM docker.io/library/rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS builder
+FROM docker.io/library/rust:1.100.0-slim-trixie@sha256:24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67 AS builder
 WORKDIR /app
 
 # Build with the Rust pinned in rust-toolchain.toml, not whatever the image
@@ -31,7 +31,7 @@ RUN bun install --frozen-lockfile
 COPY murmer_client ./
 RUN bun run build
 
-FROM docker.io/library/debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2
+FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
 LABEL org.opencontainers.image.source="https://github.com/Tenosiey/Murmer"
 LABEL org.opencontainers.image.description="Murmer WebSocket server"
 WORKDIR /app
