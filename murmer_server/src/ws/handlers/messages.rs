@@ -989,16 +989,8 @@ pub(super) async fn handle_purge_channel_messages(
     if ids.is_empty() {
         return;
     }
-    // One `message-deleted` per id: the client already handles that frame,
-    // and its cost is bounded by `MAX_PURGE_COUNT`.
-    for id in &ids {
-        let payload = serde_json::json!({
-            "type": "message-deleted",
-            "id": id,
-            "channelId": channel_id,
-        });
-        send_to_channel(state, channel_id, &payload).await;
-    }
+    // Logged before the broadcast, so anyone who has seen the deletions can
+    // already find them in the audit log.
     let channel = db::get_channel_by_id(&state.db, channel_id)
         .await
         .map_or_else(|| format!("channel {channel_id}"), |record| record.name);
@@ -1010,6 +1002,16 @@ pub(super) async fn handle_purge_channel_messages(
         &format!("{} messages", ids.len()),
     )
     .await;
+    // One `message-deleted` per id: the client already handles that frame,
+    // and its cost is bounded by `MAX_PURGE_COUNT`.
+    for id in &ids {
+        let payload = serde_json::json!({
+            "type": "message-deleted",
+            "id": id,
+            "channelId": channel_id,
+        });
+        send_to_channel(state, channel_id, &payload).await;
+    }
 }
 
 /// Handle edit message request. Only the original author may edit a message.
