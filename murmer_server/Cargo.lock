@@ -1482,7 +1482,7 @@ dependencies = [
 
 [[package]]
 name = "murmer_server"
-version = "2026.1204.0"
+version = "2026.1208.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
