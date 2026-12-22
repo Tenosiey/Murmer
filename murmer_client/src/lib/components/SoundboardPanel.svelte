@@ -690,6 +690,8 @@
 
   .volume-slider {
     flex: 1;
+    /* A range input's intrinsic width would push the percentage out. */
+    min-width: 0;
     -webkit-appearance: none;
     appearance: none;
     height: 4px;
