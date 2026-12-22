@@ -1052,7 +1052,6 @@ function createChatStore() {
     sendRaw({ type: 'load-thread', rootId });
   }
 
-  /** Send a self-destructing chat message; `expiresAt` is ISO 8601. */
   /**
    * Post a poll: the question is the message text, the options ride beside
    * it. The server refuses one in an encrypted channel, where it could not
@@ -1069,6 +1068,7 @@ function createChatStore() {
     wsManager.send({ type: 'poll-vote', messageId, option });
   }
 
+  /** Send a self-destructing chat message; `expiresAt` is ISO 8601. */
   function sendEphemeral(user: string, text: string, expiresAt: string): string | null {
     return sendMessage(user, { text }, { ephemeral: true, expiresAt });
   }
@@ -1130,7 +1130,6 @@ function createChatStore() {
     sendRaw({ type: 'cancel-reminder', id });
   }
 
-  /** Re-ask for both queues; the panel does this when it opens. */
   /** Ask the server for the mentions inbox; answered by `mentions-inbox`. */
   function loadMentions(): void {
     if (!wsManager.isConnected()) return;
@@ -1138,13 +1137,14 @@ function createChatStore() {
     sendRaw({ type: 'load-mentions' });
   }
 
+  /** Re-ask for both queues; the panel does this when it opens. */
   function refreshScheduled(): void {
     sendRaw({ type: 'get-reminders' });
     sendRaw({ type: 'get-scheduled-messages' });
   }
 
   /** Send a raw message object. */
-  function sendRaw(data: any): void {
+  function sendRaw(data: unknown): void {
     wsManager.send(data);
   }
 

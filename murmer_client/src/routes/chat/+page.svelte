@@ -979,7 +979,6 @@
     chat.sendRaw({ type: 'report-message', messageId: msg.id, reason: reason.trim() });
   }
 
-  /** Jump to the original of a forwarded message, switching channels first. */
   async function copyMessageLink(msg: Message) {
     const server = get(selectedServer);
     if (typeof msg.id !== 'number' || !server) return;
@@ -1040,6 +1039,7 @@
     return () => list.removeEventListener('click', handleMessageListClick);
   });
 
+  /** Jump to the original of a forwarded message, switching channels first. */
   function focusForwardedSource(origin: ForwardInfo) {
     if (!$channels.some((channel) => channel.id === origin.channelId)) return;
     joinChannel(origin.channelId);

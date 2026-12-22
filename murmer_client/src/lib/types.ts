@@ -111,7 +111,7 @@ export interface RemotePeer {
   stats?: ConnectionStats;
   /**
    * True while the connection to this peer is being repaired (see
-   * `voice/recovery.ts`). They are still in the channel and their audio is
+   * `webrtc/recovery.ts`). They are still in the channel and their audio is
    * expected back — the UI says so rather than leaving the silence unexplained.
    */
   reconnecting?: boolean;

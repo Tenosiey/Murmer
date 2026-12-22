@@ -7,7 +7,7 @@
   import { t } from '#lib/i18n/index.ts';
   interface Props {
     strength?: number;
-    /** The connection dropped and is being repaired; see `voice/recovery.ts`. */
+    /** The connection dropped and is being repaired; see `webrtc/recovery.ts`. */
     reconnecting?: boolean;
   }
 
