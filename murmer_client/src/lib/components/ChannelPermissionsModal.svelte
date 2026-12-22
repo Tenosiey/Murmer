@@ -417,7 +417,7 @@
 
   .key-status code {
     font-family: var(--font-mono);
-    color: var(--color-text);
+    color: var(--color-on-surface);
   }
 
   .key-warning {

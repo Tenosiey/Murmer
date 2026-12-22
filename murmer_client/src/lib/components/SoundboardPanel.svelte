@@ -644,8 +644,8 @@
   }
 
   .option-btn.danger:hover {
-    border-color: var(--color-danger);
-    color: var(--color-danger);
+    border-color: var(--color-error);
+    color: var(--color-error);
   }
 
   .option-meta {
@@ -752,6 +752,6 @@
   }
 
   .panel-feedback.error {
-    color: var(--color-danger);
+    color: var(--color-error);
   }
 </style>

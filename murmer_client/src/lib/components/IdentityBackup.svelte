@@ -349,7 +349,7 @@
     gap: var(--space-2);
     margin-top: var(--space-3);
     padding: var(--space-3);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-surface-outline);
     border-radius: var(--radius-md);
     background: var(--color-surface);
   }
@@ -376,7 +376,7 @@
   }
 
   .restore-tabs .selected {
-    background: var(--color-surface-variant);
+    background: var(--color-surface-raised);
     color: var(--color-on-surface);
   }
 
@@ -396,7 +396,7 @@
     gap: var(--space-2);
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--color-surface-variant);
+    background: var(--color-surface-raised);
   }
 
   .phrase-index {
