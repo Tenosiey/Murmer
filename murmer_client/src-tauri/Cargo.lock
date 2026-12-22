@@ -2142,7 +2142,7 @@ dependencies = [
 
 [[package]]
 name = "murmer_client"
-version = "2026.1208.0"
+version = "2026.1222.0"
 dependencies = [
  "glib",
  "serde_json",
