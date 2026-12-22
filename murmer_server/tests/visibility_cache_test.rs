@@ -14,9 +14,8 @@ use std::{collections::HashMap, sync::Arc};
 
 use murmer_server::channel_overrides::{ChannelKind, OverridePair, OverrideSet};
 use murmer_server::permissions::{DEFAULT_EVERYONE, SEND_MESSAGES, VIEW_CHANNELS};
-use murmer_server::ws::helpers::{
-    VisibilityCache, broadcast_channels_refresh, broadcast_user_roles,
-};
+use murmer_server::ws::access::VisibilityCache;
+use murmer_server::ws::helpers::{broadcast_channels_refresh, broadcast_user_roles};
 use murmer_server::{AppState, RoleDef, db};
 
 async fn make_state() -> Arc<AppState> {

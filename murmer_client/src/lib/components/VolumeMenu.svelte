@@ -61,8 +61,7 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
           </span>
           <input
-            class="volume-menu-slider"
-            class:boosted
+            class={['volume-menu-slider', { boosted }]}
             type="range"
             min="0"
             max={MAX_USER_VOLUME}
@@ -74,7 +73,7 @@
               setUserVolume(user, parseFloat(e.currentTarget.value));
             }}
           />
-          <span class="volume-percentage" class:boosted>{Math.round(userVolume * 100)}%</span>
+          <span class={['volume-percentage', { boosted }]}>{Math.round(userVolume * 100)}%</span>
         </div>
         <div class="volume-presets">
           <button class="preset-btn" onclick={() => user && setUserVolume(user, 0)}>{t('volumeMenu.mute')}</button>
@@ -88,8 +87,7 @@
           <p class="volume-hint">{t('volumeMenu.boostedAbove100Amplifies')}</p>
         {/if}
         <button
-          class="preset-btn sound-mute-btn"
-          class:muted={soundsMuted}
+          class={['preset-btn sound-mute-btn', { muted: soundsMuted }]}
           onclick={() => user && soundboardPrefs.setUserMuted(user, !soundsMuted)}
         >
           {t(soundsMuted ? 'volumeMenu.unmuteSounds' : 'volumeMenu.muteSounds')}

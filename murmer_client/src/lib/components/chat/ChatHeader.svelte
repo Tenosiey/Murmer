@@ -208,7 +208,7 @@
         >
           {#each statusOptions as option}
             <button
-              class:active={option.value === currentUserStatus}
+              class={{ active: option.value === currentUserStatus }}
               onclick={() => selectStatus(option.value)}
               role="menuitemradio"
               aria-checked={option.value === currentUserStatus}
@@ -339,7 +339,7 @@
         >
           {#each NOTIFICATION_OPTIONS as option}
             <button
-              class:active={option.value === currentNotificationPreference}
+              class={{ active: option.value === currentNotificationPreference }}
               onclick={() => selectNotificationPreference(option.value)}
               role="menuitemradio"
               aria-checked={option.value === currentNotificationPreference}

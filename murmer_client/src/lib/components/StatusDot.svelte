@@ -25,8 +25,7 @@
 </script>
 
 <span
-  class="status status-{statusClass} status-{size}"
-  class:status-pulse={pulse && online === true}
+  class={[`status status-${statusClass} status-${size}`, { 'status-pulse': pulse && online === true }]}
   style="width: {sizeMap[size]}; height: {sizeMap[size]}"
   aria-label={label}
   title={label}

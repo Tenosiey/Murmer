@@ -89,7 +89,7 @@
     </div>
   {/if}
 
-  <span class="status" class:failed={Boolean(error)} role="status">
+  <span class={['status', { failed: Boolean(error) }]} role="status">
     {#if error}
       {error}
     {:else if phase === 'recording'}

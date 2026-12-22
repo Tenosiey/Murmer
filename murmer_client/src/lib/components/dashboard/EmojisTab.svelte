@@ -126,7 +126,7 @@
         <div class="emoji-hint">{t('emojis.emojiImagesMustBe')}</div>
       {/if}
       {#if emojiFeedback}
-        <div class="emoji-feedback" class:error={emojiFeedback.kind === 'error'}>
+        <div class={['emoji-feedback', { error: emojiFeedback.kind === 'error' }]}>
           {emojiFeedback.text}
         </div>
       {/if}

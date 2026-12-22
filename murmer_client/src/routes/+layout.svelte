@@ -68,7 +68,6 @@
     --color-primary-container: #3c4e0d;
     --color-secondary: var(--color-primary);
     --color-error: #f0517d;
-    --color-tertiary: var(--color-error);
     --color-success: #3ecf8e;
     --color-warning: #e8a33d;
     --color-overlay: rgba(9, 11, 6, 0.66);

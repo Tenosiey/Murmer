@@ -7,7 +7,7 @@
   import { t } from '#lib/i18n/index.ts';
   interface Props {
     strength?: number;
-    /** The connection dropped and is being repaired; see `voice/recovery.ts`. */
+    /** The connection dropped and is being repaired; see `webrtc/recovery.ts`. */
     reconnecting?: boolean;
   }
 
@@ -28,11 +28,10 @@
   );
 </script>
 
-<div class="bars" class:reconnecting aria-label={label} title={reconnecting ? t('indicator.reconnectingTitle') : t('indicator.bars', { strength })}>
+<div class={['bars', { reconnecting }]} aria-label={label} title={reconnecting ? t('indicator.reconnectingTitle') : t('indicator.bars', { strength })}>
   {#each bars as n}
     <div
-      class="bar bar-{getBarColor(n, strength)}"
-      class:active={!reconnecting && strength >= n}
+      class={[`bar bar-${getBarColor(n, strength)}`, { active: !reconnecting && strength >= n }]}
       style="height: {n * 3.5}px; transition-delay: {n * 30}ms"
     ></div>
   {/each}

@@ -137,11 +137,6 @@ function createScheduledStore() {
 
 export const scheduled = createScheduledStore();
 
-/** Reminders the server has fired and the user has not dismissed. */
-export const dueReminders = derived(scheduled, ($scheduled) =>
-  $scheduled.reminders.filter((entry) => entry.firedAt !== null)
-);
-
 /**
  * Rows the user is expected to look at: reminders that have fired and messages
  * the server refused. Drives the header badge, which is the only place either

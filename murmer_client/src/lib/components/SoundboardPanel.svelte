@@ -257,8 +257,7 @@
 
 <div class="soundboard">
   <button
-    class="soundboard-button"
-    class:active={open}
+    class={['soundboard-button', { active: open }]}
     onclick={toggle}
     disabled={!inVoice}
     title={t(inVoice ? 'soundboardPanel.soundboard' : 'soundboardPanel.joinVoice')}
@@ -323,7 +322,7 @@
     {:else}
       <div class="sound-grid">
         {#each filtered as sound (sound.id)}
-          <div class="sound-cell" class:muted={isMuted(sound)}>
+          <div class={['sound-cell', { muted: isMuted(sound) }]}>
             <button
               class="sound-btn"
               onclick={() => play(sound)}
@@ -434,7 +433,7 @@
     </div>
 
     {#if feedback}
-      <p class="panel-feedback" class:error={feedback.kind === 'error'}>{feedback.text}</p>
+      <p class={['panel-feedback', { error: feedback.kind === 'error' }]}>{feedback.text}</p>
     {/if}
   </div>
 {/if}
@@ -645,8 +644,8 @@
   }
 
   .option-btn.danger:hover {
-    border-color: var(--color-danger);
-    color: var(--color-danger);
+    border-color: var(--color-error);
+    color: var(--color-error);
   }
 
   .option-meta {
@@ -691,6 +690,8 @@
 
   .volume-slider {
     flex: 1;
+    /* A range input's intrinsic width would push the percentage out. */
+    min-width: 0;
     -webkit-appearance: none;
     appearance: none;
     height: 4px;
@@ -753,6 +754,6 @@
   }
 
   .panel-feedback.error {
-    color: var(--color-danger);
+    color: var(--color-error);
   }
 </style>

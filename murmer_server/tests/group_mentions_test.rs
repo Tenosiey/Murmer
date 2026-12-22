@@ -16,7 +16,7 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use ed25519_dalek::{Signer, SigningKey};
 use futures::{SinkExt, StreamExt};
 use murmer_server::permissions::{DEFAULT_EVERYONE, DEFAULT_MOD, MENTION_GROUPS};
-use murmer_server::ws::helpers::forwarded_body;
+use murmer_server::ws::message_body::forwarded_body;
 use murmer_server::{AppState, db, ws::ws_handler};
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};

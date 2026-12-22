@@ -121,7 +121,7 @@
         </button>
       </div>
       {#if voiceFeedback}
-        <div class="identity-feedback" class:error={voiceFeedback.kind === 'error'}>
+        <div class={['identity-feedback', { error: voiceFeedback.kind === 'error' }]}>
           {voiceFeedback.text}
         </div>
       {/if}

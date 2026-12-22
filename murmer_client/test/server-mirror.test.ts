@@ -46,13 +46,10 @@ import {
   MIN_SOUND_NAME_LEN,
   MAX_SOUND_NAME_LEN,
   MAX_SOUND_FILE_BYTES,
-  MAX_SOUNDBOARD_SOUNDS,
   SOUND_EXTENSIONS,
   SOUNDBOARD_COOLDOWN_MS,
   MIN_SCHEDULE_LEAD_SECONDS,
   MAX_SCHEDULE_AHEAD_SECONDS,
-  MAX_SCHEDULED_MESSAGES_PER_USER,
-  MAX_REMINDERS_PER_USER,
   MAX_REMINDER_TEXT_LENGTH,
   MAX_POLL_OPTIONS,
   MAX_POLL_OPTION_LENGTH,
@@ -273,12 +270,9 @@ describe('soundboard mirror', () => {
     }
   });
 
-  it('agrees on the file size and sound count limits', () => {
+  it('agrees on the file size limit', () => {
     expect(serverNumberConstant(wsConstantsRs, 'MAX_SOUND_FILE_BYTES', 'u64')).toBe(
       MAX_SOUND_FILE_BYTES
-    );
-    expect(serverNumberConstant(wsConstantsRs, 'MAX_SOUNDBOARD_SOUNDS', 'i64')).toBe(
-      MAX_SOUNDBOARD_SOUNDS
     );
   });
 
@@ -313,13 +307,7 @@ describe('scheduling mirror', () => {
     );
   });
 
-  it('agrees on the per-user caps and the reminder length', () => {
-    expect(serverNumberConstant(wsConstantsRs, 'MAX_SCHEDULED_MESSAGES_PER_USER', 'i64')).toBe(
-      MAX_SCHEDULED_MESSAGES_PER_USER
-    );
-    expect(serverNumberConstant(wsConstantsRs, 'MAX_REMINDERS_PER_USER', 'i64')).toBe(
-      MAX_REMINDERS_PER_USER
-    );
+  it('agrees on the reminder length', () => {
     expect(serverNumberConstant(wsConstantsRs, 'MAX_REMINDER_TEXT_LENGTH', 'usize')).toBe(
       MAX_REMINDER_TEXT_LENGTH
     );

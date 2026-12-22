@@ -150,7 +150,7 @@
       aria-label={t('wikiEditor.pageContent')}
       spellcheck="false"
     ></textarea>
-    <div class="preview wiki-body" use:wikilinks={{ channelName }} aria-label={t('wikiEditor.preview')}>
+    <div class="preview wiki-body" {@attach wikilinks({ channelName })} aria-label={t('wikiEditor.preview')}>
       {@html previewHtml}
     </div>
   </div>
@@ -172,7 +172,7 @@
   {/if}
 
   <div class="footer">
-    <span class="byte-counter" class:over={tooLarge}>
+    <span class={['byte-counter', { over: tooLarge }]}>
       {t('wikiEditor.bytes', {
         used: bodyBytes.toLocaleString(),
         max: MAX_BODY_BYTES.toLocaleString()

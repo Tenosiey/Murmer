@@ -10,7 +10,7 @@
 //! one row that changed — it keeps the client from having to merge, and the
 //! list is capped at [`MAX_INVITES`] rows.
 
-use crate::ws::{constants::*, errors, helpers::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use base64::Engine as _;

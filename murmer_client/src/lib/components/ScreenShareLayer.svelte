@@ -64,7 +64,7 @@
   {/if}
 
   {#each tiles as tile (tile.key)}
-    {@const geometry = $screenShareWindows[tile.key]}
+    {const geometry = $derived($screenShareWindows[tile.key])}
     {#if geometry}
       <ScreenShareWindow
         windowKey={tile.key}

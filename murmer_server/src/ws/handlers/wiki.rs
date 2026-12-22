@@ -14,7 +14,7 @@
 //! and therefore answers with `wiki-saved`/`wiki-conflict` like `wiki-update`.
 
 use crate::channel_overrides::ChannelKind;
-use crate::ws::{constants::*, errors, helpers::*, validation::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*, validation::*};
 use crate::{AppState, db, security};
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, stream::SplitSink};

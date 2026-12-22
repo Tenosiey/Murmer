@@ -5,7 +5,7 @@
  * Forwarding into a channel is a **server-side copy**: the client sends a
  * message id and a destination and nothing else, and the server rebuilds both
  * the words and the attribution from the row it stored
- * (`murmer_server/src/ws/helpers.rs`). Nothing in this file takes part in
+ * (`murmer_server/src/ws/message_body.rs`). Nothing in this file takes part in
  * that, which is the point — a forward puts words in somebody else's mouth in
  * front of a whole channel, and a client-composed one would be a forgery the
  * readers had no way to check.

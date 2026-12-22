@@ -979,7 +979,6 @@
     chat.sendRaw({ type: 'report-message', messageId: msg.id, reason: reason.trim() });
   }
 
-  /** Jump to the original of a forwarded message, switching channels first. */
   async function copyMessageLink(msg: Message) {
     const server = get(selectedServer);
     if (typeof msg.id !== 'number' || !server) return;
@@ -1040,6 +1039,7 @@
     return () => list.removeEventListener('click', handleMessageListClick);
   });
 
+  /** Jump to the original of a forwarded message, switching channels first. */
   function focusForwardedSource(origin: ForwardInfo) {
     if (!$channels.some((channel) => channel.id === origin.channelId)) return;
     joinChannel(origin.channelId);
@@ -1606,7 +1606,7 @@
     <SidebarResizer width={leftSidebarWidth} side="left" label={t('chatPage.resizeChannels')} />
     <div
       class="chat"
-      use:fileDrop={{ onFile: setPendingFile, onActiveChange: (active) => (dragActive = active) }}
+      {@attach fileDrop({ onFile: setPendingFile, onActiveChange: (active) => (dragActive = active) })}
     >
       {#if dragActive}
         <div class="drop-overlay" aria-hidden="true">
@@ -1693,10 +1693,10 @@
           class="messages"
           bind:this={messagesContainer}
           onscroll={onScroll}
-          use:wikilinks={{
+          {@attach wikilinks({
             channelName: currentChatChannelName,
             onNavigate: (nav) => openWikiPage(nav.channel, nav.slug)
-          }}
+          })}
         >
           {#each messageBlocks as block (block.key)}
             {#if block.kind === 'separator'}
@@ -1790,7 +1790,9 @@
       <CallBanner />
 
       {#each $voice as peer (peer.id)}
-        <audio autoplay use:remoteAudio={{ stream: peer.stream, userId: peer.id }}></audio>
+        <!-- A call is meant to be heard the moment a peer connects. -->
+        <!-- svelte-ignore a11y_autoplay -->
+        <audio autoplay {@attach remoteAudio({ stream: peer.stream, userId: peer.id })}></audio>
       {/each}
     </div>
     <SidebarResizer width={rightSidebarWidth} side="right" label={t('chatPage.resizeUsers')} />

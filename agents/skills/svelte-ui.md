@@ -11,6 +11,11 @@ This is the procedure.
 - **Runes only.** `$state`, `$props()`, `$derived`, `$effect`. `runes: true`
   in `vite.config.ts` fails the build on `export let` or `$:`, and
   `svelte/legacy` is never imported.
+- **No deprecated template syntax.** `{@attach …}` instead of `use:` (see
+  `modalFocus` in `src/lib/focus.ts`), `class={['row', { active }]}` instead
+  of `class:`, `{const …}` instead of `{@const …}`. Svelte only warns about
+  the old forms, and `bun run check` fails on a warning, so that the ones
+  that matter are not lost among a hundred that do not.
 - **Tokens only.** No hardcoded colors, font sizes or one-off spacing. Use
   `--color-*`, `--space-*` (4px scale, for *all* padding/margin/gap),
   `--text-*`, `--radius-*`, `--shadow-*`, `--control-height*`, `--z-*`.

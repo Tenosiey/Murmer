@@ -313,7 +313,7 @@
   {/if}
 
   {#if invite}
-    {@const warning = mixedContentWarning(invite.url)}
+    {const warning = $derived(mixedContentWarning(invite.url))}
     <section class="invite-banner surface-card" aria-labelledby="invite-title">
       <div class="invite-copy">
         <div class="eyebrow">{t('servers.invitedEyebrow')}</div>
@@ -385,7 +385,7 @@
     {:else}
       <div class="grid">
         {#each $servers as server}
-          {@const identity = $serverIdentityCache[server.url]}
+          {const identity = $derived($serverIdentityCache[server.url])}
           <article class="server-card surface-card">
             <div class="status">
               <StatusDot online={$serverStatus[server.url]} />

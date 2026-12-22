@@ -13,7 +13,7 @@
 //! carries no excerpt there; the moderator opens the message in the channel.
 
 use crate::channel_overrides::ChannelKind;
-use crate::ws::{constants::*, errors, helpers::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*};
 use crate::{AppState, db, security};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

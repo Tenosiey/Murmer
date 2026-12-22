@@ -25,19 +25,16 @@
   let collapsed = $state(false);
 
   /**
-   * Point a video element at a stream, and only at a *different* one:
-   * re-assigning `srcObject` restarts playback from black.
+   * Point a video element at a stream. Re-assigning `srcObject` restarts
+   * playback from black, so pass a `$derived` stream: that only re-attaches
+   * for a *different* one, not whenever the tile list is rebuilt.
    */
-  function attachStream(node: HTMLVideoElement, stream: MediaStream | null) {
-    const apply = (next: MediaStream | null) => {
-      if (node.srcObject !== next) node.srcObject = next ?? null;
-    };
-    apply(stream);
-    return {
-      update: apply,
-      destroy: () => {
+  function attachStream(stream: MediaStream) {
+    return (node: HTMLVideoElement) => {
+      node.srcObject = stream;
+      return () => {
         node.srcObject = null;
-      }
+      };
     };
   }
 
@@ -74,7 +71,7 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
-        class:rotated={collapsed}
+        class={{ rotated: collapsed }}
       >
         <polyline points="6 9 12 15 18 9" />
       </svg>
@@ -85,13 +82,14 @@
   {#if !collapsed}
     <div class="grid">
       {#each tiles as tile (tile.key)}
-        {@const talking = Boolean($speakingUsers[tile.userId]) && !micMuted(tile)}
-        <div class="tile" class:talking class:mirrored={tile.isSelf && $mirrorSelfView}>
-          {#if tile.stream}
+        {const talking = $derived(Boolean($speakingUsers[tile.userId]) && !micMuted(tile))}
+        <div class={['tile', { talking, mirrored: tile.isSelf && $mirrorSelfView }]}>
+          {const stream = $derived(tile.stream)}
+          {#if stream}
             <!-- svelte-ignore a11y_media_has_caption -->
             <!-- Always muted: the voice arrives on the peer's audio element,
                  and a second sink for the same person would double it. -->
-            <video autoplay playsinline muted use:attachStream={tile.stream}></video>
+            <video autoplay playsinline muted {@attach attachStream(stream)}></video>
           {:else}
             <div class="pending" role="status">
               <span class="spinner" aria-hidden="true"></span>

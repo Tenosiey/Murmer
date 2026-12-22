@@ -215,8 +215,7 @@
         {#each rolesHighToLow as role (role.id)}
           <button
             type="button"
-            class="role-row"
-            class:active={role.id === selectedRoleId}
+            class={['role-row', { active: role.id === selectedRoleId }]}
             onclick={() => selectRole(role.id)}
           >
             <span
@@ -367,7 +366,7 @@
           {/if}
 
           {#if roleFeedback}
-            <div class="identity-feedback" class:error={roleFeedback.kind === 'error'}>
+            <div class={['identity-feedback', { error: roleFeedback.kind === 'error' }]}>
               {roleFeedback.text}
             </div>
           {/if}

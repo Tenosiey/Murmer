@@ -93,7 +93,7 @@
       <div><button class="btn btn-danger" onclick={resetServer}>{t('danger.resetServer2')}</button></div>
     </div>
     {#if dangerFeedback}
-      <div class="identity-feedback" class:error={dangerFeedback.kind === 'error'}>
+      <div class={['identity-feedback', { error: dangerFeedback.kind === 'error' }]}>
         {dangerFeedback.text}
       </div>
     {/if}

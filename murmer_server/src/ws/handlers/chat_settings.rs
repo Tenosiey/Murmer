@@ -12,7 +12,7 @@
 //! composer's counter is cosmetic, and masking happens before a message is
 //! stored or broadcast so a filtered word never reaches a reader at all.
 
-use crate::ws::{errors, helpers::*};
+use crate::ws::{access::*, errors, helpers::*};
 use crate::{AppState, db, profanity};
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, stream::SplitSink};

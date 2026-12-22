@@ -25,7 +25,7 @@
   }: Props = $props();
 </script>
 
-<div class="connection-overlay" class:connecting={state === 'connecting'} role="alert">
+<div class={['connection-overlay', { connecting: state === 'connecting' }]} role="alert">
   <div class="connection-card">
     {#if state === 'connecting'}
       <div class="spinner" aria-hidden="true"></div>

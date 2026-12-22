@@ -113,7 +113,7 @@ async fn require_bot_in(
 ) -> Result<BotRecord, Box<Response>> {
     let bot = require_bot(state, bearer, perm).await?;
     if db::get_channel_by_id(&state.db, channel_id).await.is_none()
-        || !ws::helpers::can_view_channel(state, &bot.name, ChannelKind::Text, channel_id).await
+        || !ws::access::can_view_channel(state, &bot.name, ChannelKind::Text, channel_id).await
     {
         return Err(Box::new(json_error(
             StatusCode::NOT_FOUND,
@@ -154,7 +154,7 @@ async fn check_bot_name_free(
 async fn visible_channels(state: &Arc<AppState>, bot: &str) -> Vec<db::ChannelRecord> {
     let mut visible = Vec::new();
     for ch in db::get_channels(&state.db).await {
-        if ws::helpers::can_view_channel(state, bot, ChannelKind::Text, ch.id).await {
+        if ws::access::can_view_channel(state, bot, ChannelKind::Text, ch.id).await {
             visible.push(ch);
         }
     }
@@ -478,7 +478,7 @@ async fn send_message(
                     .get("user")
                     .and_then(|u| u.as_str())
                     .unwrap_or("");
-                let quoted_text = ws::helpers::reply_preview(
+                let quoted_text = ws::message_body::reply_preview(
                     record
                         .content
                         .get("text")
@@ -762,7 +762,7 @@ async fn edit_message_handler(
     // The same refusal as `send_message`: a message the bot posted before
     // the channel was encrypted must not become a way to put plaintext
     // into it afterwards.
-    if ws::helpers::channel_is_e2ee(&state, channel_id).await {
+    if ws::access::channel_is_e2ee(&state, channel_id).await {
         return json_error(StatusCode::FORBIDDEN, "channel-requires-encryption");
     }
 

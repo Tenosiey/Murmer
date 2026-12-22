@@ -16,7 +16,7 @@
 use crate::channel_overrides::{ChannelKind, OverridePair};
 use crate::db::actions;
 use crate::permissions::{self, Permissions};
-use crate::ws::{errors, helpers::*, validation::i32_field};
+use crate::ws::{access::*, errors, helpers::*, validation::i32_field};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

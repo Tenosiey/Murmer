@@ -144,6 +144,11 @@ pub type Routed = Arc<(Frame, Route)>;
 /// behind, and the depth is far above the burst a call setup produces.
 pub const DIRECT_MAILBOX_CAPACITY: usize = 256;
 
+/// Capacity of the server-wide and per-channel broadcast channels. A
+/// receiver that falls further behind skips what it missed
+/// (`RecvError::Lagged`) rather than holding the sender up.
+pub const BROADCAST_CAPACITY: usize = 100;
+
 /// The mailboxes of every open connection, so a frame can be addressed to one
 /// user instead of broadcast to everyone.
 ///
@@ -151,11 +156,6 @@ pub const DIRECT_MAILBOX_CAPACITY: usize = 256;
 /// more than one client — so connections are keyed by a unique id within the
 /// user's entry, which is also what lets a disconnect remove exactly its own
 /// mailbox and not a newer one belonging to the same name.
-/// Capacity of the server-wide and per-channel broadcast channels. A
-/// receiver that falls further behind skips what it missed
-/// (`RecvError::Lagged`) rather than holding the sender up.
-pub const BROADCAST_CAPACITY: usize = 100;
-
 pub type DirectRegistry = HashMap<String, HashMap<u64, mpsc::Sender<Frame>>>;
 
 /// Where the rate limiter reads "now" from.
@@ -387,7 +387,7 @@ pub struct AppState {
     pub voice_channels: Mutex<HashMap<i32, VoiceChannelState>>,
     /// Direct calls, keyed by their voice channel id, which is always
     /// negative so it can never meet a database row
-    /// (`ws::helpers::is_call`).
+    /// (`ws::access::is_call`).
     pub calls: Mutex<HashMap<i32, Call>>,
     /// All role definitions, keyed by role id. Loaded at startup and mutated
     /// as roles are created/edited/deleted.
@@ -467,7 +467,7 @@ pub struct AppState {
     /// Stamp bumped whenever an input to a channel visibility decision moves:
     /// channel overrides, role definitions or role assignments. Each
     /// connection memoises its own answers in a
-    /// [`VisibilityCache`](ws::helpers::VisibilityCache) and throws the whole
+    /// [`VisibilityCache`](ws::access::VisibilityCache) and throws the whole
     /// table away when this changes, so the fan-out filter stops re-resolving
     /// permissions for every recipient of every channel-scoped frame.
     ///

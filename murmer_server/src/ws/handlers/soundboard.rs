@@ -19,7 +19,7 @@
 
 use crate::channel_overrides::ChannelKind;
 use crate::db::RenameOutcome;
-use crate::ws::{constants::*, errors, helpers::*, validation::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*, validation::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

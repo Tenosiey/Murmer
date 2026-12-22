@@ -53,7 +53,7 @@
                 })}
               </span>
             </div>
-            <blockquote class="report-excerpt" class:muted={report.excerpt === null}>
+            <blockquote class={['report-excerpt', { muted: report.excerpt === null }]}>
               {#if report.deleted}
                 {t('reports.deleted')}
               {:else if report.excerpt === null}

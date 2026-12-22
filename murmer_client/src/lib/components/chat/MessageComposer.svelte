@@ -205,7 +205,7 @@
     <textarea
       bind:this={textarea}
       bind:value
-      class:scrollable
+      class={{ scrollable }}
       rows="1"
       maxlength={$chatSettings.maxMessageLength}
       placeholder={t(
@@ -241,11 +241,10 @@
     {#if pendingFile}
       <div class="preview-container">
         {#if previewUrl}
-          <img src={previewUrl} alt={t('messageComposer.preview')} class="preview" class:spoiler-preview={spoiler} />
+          <img src={previewUrl} alt={t('messageComposer.preview')} class={['preview', { 'spoiler-preview': spoiler }]} />
           <button
             type="button"
-            class="btn btn-ghost spoiler-toggle"
-            class:selected={spoiler}
+            class={['btn btn-ghost spoiler-toggle', { selected: spoiler }]}
             aria-pressed={spoiler}
             title={t('messageComposer.blurTheImageUntil')}
             onclick={() => (spoiler = !spoiler)}
@@ -285,8 +284,7 @@
       {/if}
       <button
         type="button"
-        class="file-button"
-        class:recording={!!recording}
+        class={['file-button', { recording: !!recording }]}
         title={t(recording ? 'messageComposer.stopRecording' : 'messageComposer.record')}
         aria-label={t(recording ? 'messageComposer.stopRecording' : 'messageComposer.record')}
         aria-pressed={!!recording}

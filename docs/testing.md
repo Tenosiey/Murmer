@@ -99,6 +99,12 @@ silently comparing nothing.
 
 See [`../agents/skills/mirrored-constants.md`](../agents/skills/mirrored-constants.md).
 
+### The token test
+
+`test/design-tokens.test.ts` fails when a component uses a `var(--token)` no
+file defines. The browser drops such a declaration without a word, which is
+how the soundboard's error messages went without their red.
+
 ## Server suite
 
 Integration tests live in `murmer_server/tests/`, one file per domain, each

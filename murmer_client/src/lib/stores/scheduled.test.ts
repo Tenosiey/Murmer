@@ -177,11 +177,6 @@ describe('the store', () => {
     ]);
     expect(attention).toBe(2);
 
-    let due: ReminderEntry[] = [];
-    const stopDue = mod.dueReminders.subscribe((value) => (due = value));
-    expect(due.map((entry) => entry.id)).toEqual([2]);
-
     stop();
-    stopDue();
   });
 });

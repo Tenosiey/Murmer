@@ -7,7 +7,7 @@ use murmer_server::channel_overrides::{ChannelKind, OverridePair, OverrideSet};
 use murmer_server::permissions::{
     ADMINISTRATOR, DEFAULT_EVERYONE, MANAGE_CHANNELS, SEND_MESSAGES, VIEW_CHANNELS,
 };
-use murmer_server::ws::helpers::{can_view_channel, has_channel_permission};
+use murmer_server::ws::access::{can_view_channel, has_channel_permission};
 use murmer_server::{AppState, RoleDef, db};
 
 async fn make_state() -> Arc<AppState> {

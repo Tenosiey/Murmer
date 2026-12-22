@@ -142,7 +142,7 @@
 </script>
 
 {#if blocked && !revealBlocked}
-<div class="message blocked-message" data-message-id={messageId ?? undefined} class:highlighted>
+<div class={['message blocked-message', { highlighted }]} data-message-id={messageId ?? undefined}>
   <span class="gutter" aria-hidden="true"></span>
   <span class="blocked-note">
     {t('messageItem.messageFromABlocked')}
@@ -153,10 +153,8 @@
 </div>
 {:else}
 <div
-  class="message"
-  class:continuation
+  class={['message', { continuation, highlighted }]}
   data-message-id={messageId ?? undefined}
-  class:highlighted
 >
   <div class="gutter">
     {#if !continuation}
@@ -177,11 +175,11 @@
 
   <div class="body">
     {#if message.forwardedFrom}
-      {@const origin = message.forwardedFrom}
+      {const origin = $derived(message.forwardedFrom)}
       <!-- The jump only exists where the original still does: the source may
            be a channel this reader cannot see, which is the forwarder's doing
            and not something to offer them a dead link to. -->
-      {@const reachable = $channels.some((channel) => channel.id === origin.channelId)}
+      {const reachable = $derived($channels.some((channel) => channel.id === origin.channelId))}
       <button
         type="button"
         class="forward-note"
@@ -203,7 +201,7 @@
     {/if}
 
     {#if message.replyTo}
-      {@const reply = message.replyTo}
+      {const reply = $derived(message.replyTo)}
       <button
         type="button"
         class="reply-quote"
@@ -247,7 +245,7 @@
         </span>
       {/if}
       {#if message.text && !textIsOnlyGif}
-        <span class="markdown" class:emoji-only={emojiOnly}>
+        <span class={['markdown', { 'emoji-only': emojiOnly }]}>
           {@html emojifyHtml(renderMarkdown(message.text), $customEmojis, httpBase)}
         </span>
       {/if}
@@ -282,7 +280,7 @@
         <AudioAttachment url={attachmentUrl} name={message.attachment.name} fileKey={message.attachment.key} />
       {/if}
       {#if message.attachment && attachmentUrl}
-        {@const attachment = message.attachment}
+        {const attachment = $derived(message.attachment)}
         <a
           class="attachment-card"
           href={attachmentUrl}
@@ -310,10 +308,9 @@
     {#if messageId !== null && reactions.length > 0}
       <div class="reactions">
         {#each reactions as reaction (reaction.emoji)}
-          {@const customEmoji = shortcodeToEmoji(reaction.emoji, $customEmojis)}
+          {const customEmoji = $derived(shortcodeToEmoji(reaction.emoji, $customEmojis))}
           <button
-            class="reaction-chip"
-            class:active={reaction.users.includes($session.user ?? '')}
+            class={['reaction-chip', { active: reaction.users.includes($session.user ?? '') }]}
             onclick={() => onToggleReaction(messageId, reaction.emoji, reaction.users)}
             title={reaction.users.join(', ')}
           >
@@ -388,8 +385,7 @@
       {/if}
       <button
         type="button"
-        class="message-action"
-        class:active={pinned}
+        class={['message-action', { active: pinned }]}
         onclick={() => onTogglePin(message)}
         title={t(pinned ? 'messageItem.unpin' : 'messageItem.pin')}
       >
@@ -398,8 +394,7 @@
       </button>
       <button
         type="button"
-        class="message-action"
-        class:active={saved}
+        class={['message-action', { active: saved }]}
         onclick={() => onToggleSave(message)}
         title={t(saved ? 'messageItem.unsave' : 'messageItem.save')}
       >

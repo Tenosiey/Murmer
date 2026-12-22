@@ -151,7 +151,7 @@
         <button class="btn btn-primary" onclick={createInvite}>{t('invites.createInvite')}</button>
       </div>
       {#if inviteFeedback}
-        <div class="identity-feedback" class:error={inviteFeedback.kind === 'error'}>
+        <div class={['identity-feedback', { error: inviteFeedback.kind === 'error' }]}>
           {inviteFeedback.text}
         </div>
       {/if}
@@ -166,7 +166,7 @@
       {:else}
         <ul class="invite-list">
           {#each $invites as invite (invite.code)}
-            <li class="invite-row" class:spent={inviteSpent(invite)}>
+            <li class={['invite-row', { spent: inviteSpent(invite) }]}>
               <div class="invite-identity">
                 <code class="invite-code">{invite.code}</code>
                 <span class="invite-meta">

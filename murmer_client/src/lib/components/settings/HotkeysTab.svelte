@@ -83,9 +83,13 @@
           </span>
           <div class="hotkey-controls">
             <button
-              class="btn hotkey-btn"
-              class:capturing={capturingHotkeyId === action.id}
-              class:unset={!$hotkeys[action.id] && capturingHotkeyId !== action.id}
+              class={[
+                'btn hotkey-btn',
+                {
+                  capturing: capturingHotkeyId === action.id,
+                  unset: !$hotkeys[action.id] && capturingHotkeyId !== action.id
+                }
+              ]}
               onclick={() => captureHotkey(action.id)}
               title={t('hotkeys.captureTooltip')}
             >

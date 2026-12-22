@@ -268,8 +268,7 @@
         {#each pages as page (page.slug)}
           <li>
             <button
-              class="page-item"
-              class:active={page.slug === selectedSlug}
+              class={['page-item', { active: page.slug === selectedSlug }]}
               onclick={() => selectPage(page.slug)}
               oncontextmenu={(e) => openPageMenu(e, page.slug)}
               title={page.slug}
@@ -338,7 +337,7 @@
       </div>
       <div
         class="page-body wiki-body"
-        use:wikilinks={{ channelName, onNavigate: (nav) => void handleNavigate(nav) }}
+        {@attach wikilinks({ channelName, onNavigate: (nav) => void handleNavigate(nav) })}
       >
         {@html emojifyHtml(renderMarkdown(currentPage.body), $customEmojis, httpBase)}
       </div>

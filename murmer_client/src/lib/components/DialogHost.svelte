@@ -138,7 +138,7 @@
       {:else if dialog.kind === 'select'}
         <div class="options" role="radiogroup" aria-labelledby="dialog-title">
           {#each dialog.options.options as option (option.value)}
-            <label class="option" class:selected={selected === option.value}>
+            <label class={['option', { selected: selected === option.value }]}>
               <input type="radio" name="dialog-select" value={option.value} bind:group={selected} />
               <span class="option-copy">
                 <span class="option-label">{option.label}</span>

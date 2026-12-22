@@ -110,7 +110,7 @@
       <span class="setting-label">{t('about.updates')}</span>
       <button class="btn update-btn" onclick={checkUpdates} disabled={updating}>{t('about.checkUpdates')}</button>
       {#if updateMessage}
-        <div class="update-message" class:success={updateTone === 'success'} class:warning={updateTone === 'warning'}>
+        <div class={['update-message', { success: updateTone === 'success', warning: updateTone === 'warning' }]}>
           {updateMessage}
         </div>
       {/if}
