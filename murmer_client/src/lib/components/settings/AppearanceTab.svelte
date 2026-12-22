@@ -95,7 +95,7 @@
 </script>
 
 {#if active}
-  {@const share = t('appearance.shareHint').split('{code}')}
+  {const share = $derived(t('appearance.shareHint').split('{code}'))}
   <div class="settings-section">
     <h3 class="section-title">{t('settings.tab.appearance')}</h3>
 

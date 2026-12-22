@@ -85,7 +85,7 @@
   {#if !collapsed}
     <div class="grid">
       {#each tiles as tile (tile.key)}
-        {@const talking = Boolean($speakingUsers[tile.userId]) && !micMuted(tile)}
+        {const talking = $derived(Boolean($speakingUsers[tile.userId]) && !micMuted(tile))}
         <div class="tile" class:talking class:mirrored={tile.isSelf && $mirrorSelfView}>
           {#if tile.stream}
             <!-- svelte-ignore a11y_media_has_caption -->

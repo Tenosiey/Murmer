@@ -100,7 +100,7 @@
         <section>
           <h3>{t('schedulePanel.reminders')}</h3>
           {#if reminders.length === 0}
-            {@const [before, after] = t('schedulePanel.remindersEmpty').split('{example}')}
+            {const [before, after] = $derived(t('schedulePanel.remindersEmpty').split('{example}'))}
             <p class="empty">
               {before}<code>/remind 15m take a break</code>{after}
             </p>
@@ -141,7 +141,7 @@
         <section>
           <h3>{t('schedulePanel.scheduledMessages')}</h3>
           {#if messages.length === 0}
-            {@const [before, after] = t('schedulePanel.scheduledEmpty').split('{example}')}
+            {const [before, after] = $derived(t('schedulePanel.scheduledEmpty').split('{example}'))}
             <p class="empty">
               {before}<code>/schedule 2h the standup notes are up</code>{after}
             </p>

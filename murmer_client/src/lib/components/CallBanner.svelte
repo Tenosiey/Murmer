@@ -13,7 +13,7 @@
 </script>
 
 {#if $call && !$call.accepted}
-  {@const name = $displayNames($call.peer)}
+  {const name = $derived($displayNames($call.peer))}
   <div class="call-banner surface-card" role="alertdialog" aria-live="assertive">
     <UserAvatar name={$call.peer} size="sm" />
     <span class="label">

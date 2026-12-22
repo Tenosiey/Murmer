@@ -154,8 +154,8 @@
 
   <div class="messages">
     {#each messages as msg (msg.id)}
-      {@const imageUrl = serverFileUrl(msg.image, httpBase)}
-      {@const attachmentUrl = msg.attachment ? serverFileUrl(msg.attachment.url, httpBase) : null}
+      {const imageUrl = $derived(serverFileUrl(msg.image, httpBase))}
+      {const attachmentUrl = $derived(msg.attachment ? serverFileUrl(msg.attachment.url, httpBase) : null)}
       <div class="entry" class:emphasized={emphasize(msg)}>
         <div class="entry-meta">
           <UserAvatar name={(kind === 'dm' ? msg.from : msg.user) ?? '?'} size="sm" />
@@ -189,7 +189,7 @@
           {:else if imageUrl}
             <FileImage url={imageUrl} fileKey={msg.imageKey} />
           {:else if msg.attachment && attachmentUrl}
-            {@const attachment = msg.attachment}
+            {const attachment = $derived(msg.attachment)}
             <a
               href={attachmentUrl}
               target="_blank"

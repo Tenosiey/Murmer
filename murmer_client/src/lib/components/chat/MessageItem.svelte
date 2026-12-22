@@ -177,11 +177,11 @@
 
   <div class="body">
     {#if message.forwardedFrom}
-      {@const origin = message.forwardedFrom}
+      {const origin = $derived(message.forwardedFrom)}
       <!-- The jump only exists where the original still does: the source may
            be a channel this reader cannot see, which is the forwarder's doing
            and not something to offer them a dead link to. -->
-      {@const reachable = $channels.some((channel) => channel.id === origin.channelId)}
+      {const reachable = $derived($channels.some((channel) => channel.id === origin.channelId))}
       <button
         type="button"
         class="forward-note"
@@ -203,7 +203,7 @@
     {/if}
 
     {#if message.replyTo}
-      {@const reply = message.replyTo}
+      {const reply = $derived(message.replyTo)}
       <button
         type="button"
         class="reply-quote"
@@ -282,7 +282,7 @@
         <AudioAttachment url={attachmentUrl} name={message.attachment.name} fileKey={message.attachment.key} />
       {/if}
       {#if message.attachment && attachmentUrl}
-        {@const attachment = message.attachment}
+        {const attachment = $derived(message.attachment)}
         <a
           class="attachment-card"
           href={attachmentUrl}
@@ -310,7 +310,7 @@
     {#if messageId !== null && reactions.length > 0}
       <div class="reactions">
         {#each reactions as reaction (reaction.emoji)}
-          {@const customEmoji = shortcodeToEmoji(reaction.emoji, $customEmojis)}
+          {const customEmoji = $derived(shortcodeToEmoji(reaction.emoji, $customEmojis))}
           <button
             class="reaction-chip"
             class:active={reaction.users.includes($session.user ?? '')}

@@ -248,9 +248,9 @@
                   {#if keyState?.locked}
                     {t('channelPermissionsModal.keyLocked')}
                   {:else if keyFingerprint}
-                    {@const [before, after] = t('channelPermissionsModal.keyFingerprint', {
+                    {const [before, after] = $derived(t('channelPermissionsModal.keyFingerprint', {
                       epoch: keyState?.epoch ?? ''
-                    }).split('{fingerprint}')}
+                    }).split('{fingerprint}'))}
                     {before}<code>{channelKeyFingerprint(keyFingerprint)}</code>{after}
                   {:else}
                     {t('channelPermissionsModal.keySettingUp')}
@@ -298,8 +298,8 @@
 {/if}
 
 {#snippet triState(target: Target, flag: number)}
-  {@const cur = pairFor(target)}
-  {@const active = overrideState(cur.allow, cur.deny, flag)}
+  {const cur = $derived(pairFor(target))}
+  {const active = $derived(overrideState(cur.allow, cur.deny, flag))}
   <span class="tri" role="group">
     {#each STATES as s (s.value)}
       <button

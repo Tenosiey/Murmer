@@ -29,7 +29,7 @@
 
 <div class="poll" role="group" aria-label={t('pollCard.poll')}>
   {#each poll.options as option, i (i)}
-    {@const voters = poll.votes[i] ?? []}
+    {const voters = $derived(poll.votes[i] ?? [])}
     <button
       type="button"
       class="poll-option"

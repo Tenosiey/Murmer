@@ -397,7 +397,7 @@
         ondrop={(e) => handleGroupDrop(e, group)}
       >
         {#if group.category}
-          {@const category = group.category}
+          {const category = $derived(group.category)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
           <h3
@@ -477,7 +477,7 @@
             {/if}
           {/if}
           {#each orderVoiceChannels(group.voiceChannels) as row (row.channel.id)}
-            {@const ch = row.channel}
+            {const ch = $derived(row.channel)}
             <div
               class="voice-group"
               class:breakout={row.room}
@@ -521,15 +521,15 @@
                 {/if}
               </button>
               {#if $voiceUsers[ch.id]?.length}
-                {@const queue = handQueue($voiceHands, ch.id)}
+                {const queue = $derived(handQueue($voiceHands, ch.id))}
                 <ul class="voice-user-list">
                   {#each $voiceUsers[ch.id] as user}
-                    {@const mute =
-                      user === $session.user
+                    {const mute =
+                      $derived(user === $session.user
                         ? { micMuted: $microphoneMuted, outputMuted: $outputMuted }
-                        : ($voiceMuteStates[user] ?? { micMuted: false, outputMuted: false })}
-                    {@const talking = Boolean($speakingUsers[user]) && !mute.micMuted}
-                    {@const movable = canMoveMembers && user !== $session.user}
+                        : ($voiceMuteStates[user] ?? { micMuted: false, outputMuted: false }))}
+                    {const talking = $derived(Boolean($speakingUsers[user]) && !mute.micMuted)}
+                    {const movable = $derived(canMoveMembers && user !== $session.user)}
                     <li
                       draggable={movable}
                       class:dragging={draggedMember?.user === user}
@@ -570,7 +570,7 @@
                         </span>
                       {/if}
                       {#if queue.includes(user)}
-                        {@const place = queue.indexOf(user) + 1}
+                        {const place = $derived(queue.indexOf(user) + 1)}
                         <span
                           class="hand-raised"
                           title={t('channelSidebar.handRaisedTooltip', { place })}
@@ -581,14 +581,14 @@
                         </span>
                       {/if}
                       {#if $activeScreenShares[ch.id]?.includes(user)}
-                        {@const isOwnShare = user === $session.user}
-                        {@const watching = $watchedScreenShares.includes(user)}
-                        {@const selfLabel = $screenSharePreview
+                        {const isOwnShare = $derived(user === $session.user)}
+                        {const watching = $derived($watchedScreenShares.includes(user))}
+                        {const selfLabel = $derived($screenSharePreview
                           ? t('channelSidebar.hidePreview')
-                          : t('channelSidebar.showPreview')}
-                        {@const peerLabel = watching
+                          : t('channelSidebar.showPreview'))}
+                        {const peerLabel = $derived(watching
                           ? t('channelSidebar.stopWatching', { name: $displayNames(user) })
-                          : t('channelSidebar.watch', { name: $displayNames(user) })}
+                          : t('channelSidebar.watch', { name: $displayNames(user) }))}
                         <button
                           class="screenshare-indicator"
                           class:muted={isOwnShare && !$screenSharePreview}
@@ -723,7 +723,7 @@
           <span class="btn-text">{t(!inVoice ? 'channelSidebar.speaker' : $outputMuted ? 'channelSidebar.unmuteOut' : 'channelSidebar.muteOut')}</span>
         </button>
         {#if inVoice && currentVoiceChannelId !== null}
-          {@const channelId = currentVoiceChannelId}
+          {const channelId = $derived(currentVoiceChannelId)}
           <button
             class="voice-control-btn hand"
             class:raised={handRaised}

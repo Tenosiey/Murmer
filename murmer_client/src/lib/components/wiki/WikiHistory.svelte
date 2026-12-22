@@ -235,7 +235,7 @@
 
   <section class="diff-pane">
     {#if selectedMeta}
-      {@const meta = selectedMeta}
+      {const meta = $derived(selectedMeta)}
       <div class="diff-header">
         <div class="diff-title">
           <h4>{t('wikiHistory.revisionTitle', { revision: meta.revision })}</h4>
