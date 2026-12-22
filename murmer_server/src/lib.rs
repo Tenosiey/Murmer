@@ -144,6 +144,11 @@ pub type Routed = Arc<(Frame, Route)>;
 /// behind, and the depth is far above the burst a call setup produces.
 pub const DIRECT_MAILBOX_CAPACITY: usize = 256;
 
+/// Capacity of the server-wide and per-channel broadcast channels. A
+/// receiver that falls further behind skips what it missed
+/// (`RecvError::Lagged`) rather than holding the sender up.
+pub const BROADCAST_CAPACITY: usize = 100;
+
 /// The mailboxes of every open connection, so a frame can be addressed to one
 /// user instead of broadcast to everyone.
 ///
@@ -151,11 +156,6 @@ pub const DIRECT_MAILBOX_CAPACITY: usize = 256;
 /// more than one client — so connections are keyed by a unique id within the
 /// user's entry, which is also what lets a disconnect remove exactly its own
 /// mailbox and not a newer one belonging to the same name.
-/// Capacity of the server-wide and per-channel broadcast channels. A
-/// receiver that falls further behind skips what it missed
-/// (`RecvError::Lagged`) rather than holding the sender up.
-pub const BROADCAST_CAPACITY: usize = 100;
-
 pub type DirectRegistry = HashMap<String, HashMap<u64, mpsc::Sender<Frame>>>;
 
 /// Where the rate limiter reads "now" from.
