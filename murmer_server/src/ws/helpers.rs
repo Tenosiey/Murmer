@@ -51,13 +51,13 @@ pub async fn send_error(sender: &mut SplitSink<WebSocket, Message>, error_json: 
         .await;
 }
 
-/// Collect online users and all known users without holding locks.
+/// Collect online users and all known users, by name, without holding locks.
 ///
 /// A member whose status is `offline` is connected but appearing offline
 /// (Discord's invisible), so they are left out of the online list: every
 /// client and bot sees them exactly as it sees a member who disconnected.
 pub async fn get_user_lists(state: &Arc<AppState>) -> (Vec<String>, Vec<String>) {
-    let online = {
+    let mut online: Vec<String> = {
         let users = state.users.lock().await.clone();
         let statuses = state.statuses.lock().await;
         users
@@ -65,10 +65,13 @@ pub async fn get_user_lists(state: &Arc<AppState>) -> (Vec<String>, Vec<String>)
             .filter(|user| statuses.get(user).is_none_or(|s| s != "offline"))
             .collect()
     };
-    let all = {
+    let mut all: Vec<String> = {
         let known = state.known_users.lock().await;
         known.iter().cloned().collect()
     };
+    // Both come out of hash sets, whose order would reshuffle the member list.
+    online.sort_by_cached_key(|name| name.to_lowercase());
+    all.sort_by_cached_key(|name| name.to_lowercase());
     (online, all)
 }
 
