@@ -150,7 +150,7 @@
       aria-label={t('wikiEditor.pageContent')}
       spellcheck="false"
     ></textarea>
-    <div class="preview wiki-body" use:wikilinks={{ channelName }} aria-label={t('wikiEditor.preview')}>
+    <div class="preview wiki-body" {@attach wikilinks({ channelName })} aria-label={t('wikiEditor.preview')}>
       {@html previewHtml}
     </div>
   </div>

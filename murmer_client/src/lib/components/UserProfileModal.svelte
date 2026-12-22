@@ -227,7 +227,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
-      use:modalFocus
+      {@attach modalFocus}
       class="modal-content"
       onclick={(event) => event.stopPropagation()}
       onkeydown={handleKeydown}

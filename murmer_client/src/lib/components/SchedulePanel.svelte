@@ -80,7 +80,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       class="modal-content"
-      use:modalFocus
+      {@attach modalFocus}
       onclick={(event) => event.stopPropagation()}
       onkeydown={handleKeydown}
       role="document"

@@ -71,7 +71,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div use:modalFocus class="modal-content" onclick={(event) => event.stopPropagation()} onkeydown={handleKeydown} role="document" tabindex="0">
+    <div {@attach modalFocus} class="modal-content" onclick={(event) => event.stopPropagation()} onkeydown={handleKeydown} role="document" tabindex="0">
       <div class="modal-header">
         <h2 id="user-stats-title">{t('userStatsModal.title', { name: user })}</h2>
         <button class="icon-btn close-btn" onclick={close} aria-label={t('userStatsModal.closeStats')}>

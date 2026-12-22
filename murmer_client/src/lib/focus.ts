@@ -1,5 +1,5 @@
 /**
- * Svelte action for a modal's content element: take focus when it mounts,
+ * Attachment for a modal's content element: take focus when it mounts,
  * give it back to whatever held it when it unmounts.
  *
  * The modals hear Escape on their content, so the content has to hold focus
@@ -13,9 +13,5 @@
 export function modalFocus(node: HTMLElement) {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   node.focus();
-  return {
-    destroy() {
-      previous?.focus();
-    }
-  };
+  return () => previous?.focus();
 }

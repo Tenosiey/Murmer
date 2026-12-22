@@ -337,7 +337,7 @@
       </div>
       <div
         class="page-body wiki-body"
-        use:wikilinks={{ channelName, onNavigate: (nav) => void handleNavigate(nav) }}
+        {@attach wikilinks({ channelName, onNavigate: (nav) => void handleNavigate(nav) })}
       >
         {@html emojifyHtml(renderMarkdown(currentPage.body), $customEmojis, httpBase)}
       </div>
