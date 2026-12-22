@@ -20,7 +20,7 @@
 //! server's is answered with `version-mismatch`, naming which side is behind.
 
 use crate::channel_overrides::ChannelKind;
-use crate::ws::{constants::*, errors, helpers::*, validation::normalize_status};
+use crate::ws::{access::*, constants::*, errors, helpers::*, validation::normalize_status};
 use crate::{AppState, bot, db, security};
 use axum::extract::ws::{Message, WebSocket};
 use chrono::Utc;

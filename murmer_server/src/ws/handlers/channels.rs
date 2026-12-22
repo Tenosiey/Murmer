@@ -1,7 +1,7 @@
 //! Handlers for text channel, voice channel and category management.
 
 use crate::channel_overrides::ChannelKind;
-use crate::ws::{constants::*, errors, helpers::*, validation::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*, validation::*};
 use crate::{AppState, VoiceChannelState, VoiceMode, db, security};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

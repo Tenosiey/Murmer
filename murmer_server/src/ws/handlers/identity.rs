@@ -8,7 +8,7 @@
 //! after authentication and broadcast whenever it changes. Editing requires
 //! an Admin or Owner role, checked server-side against the role map.
 
-use crate::ws::{constants::*, errors, helpers::*, validation::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*, validation::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, stream::SplitSink};

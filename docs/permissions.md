@@ -6,7 +6,7 @@ and identity are [`security.md`](security.md).
 
 The rule that governs this whole document: **the server is the only
 enforcement point.** `has_permission` and `top_position` in
-`murmer_server/src/ws/helpers.rs` decide; client gating is cosmetic.
+`murmer_server/src/ws/access.rs` decide; client gating is cosmetic.
 
 ## The bitmask
 
@@ -76,7 +76,7 @@ may back a custom emoji or another role.
 
 Private channels layer per-channel allow/deny overrides — for `@everyone`,
 for roles and for individual users — on top of the server-wide permissions,
-resolved by `channel_permissions`/`can_view_channel` in `ws/helpers.rs`.
+resolved by `channel_permissions`/`can_view_channel` in `ws/access.rs`.
 
 Overrides only touch two flags, clamped to `CHANNEL_OVERRIDABLE`: "see"
 (`VIEW_CHANNELS`) and "write/talk" (`SEND_MESSAGES`).

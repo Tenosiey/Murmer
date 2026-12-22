@@ -12,7 +12,7 @@
 //! after one.
 
 use crate::db::actions;
-use crate::ws::{errors, helpers::*};
+use crate::ws::{access::*, errors, helpers::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

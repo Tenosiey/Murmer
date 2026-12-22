@@ -81,7 +81,7 @@ These hold everywhere in the codebase. Breaking one is a security or data
 bug, not a style disagreement.
 
 - **The server is the only enforcement point.** Every permission, membership
-  and rate decision is made in `murmer_server/src/ws/helpers.rs` and the
+  and rate decision is made in `murmer_server/src/ws/access.rs` and the
   handlers. Client-side gating keeps the UI honest and is *cosmetic*; never
   move a decision into the client. There is exactly one exception —
   voice **talk** permission in a mesh channel, a hint (`voice-permissions`)
@@ -128,7 +128,7 @@ that is not obvious until it ships.
 | An English string in markup or a `.ts` module | `t('area.key')` from `src/lib/i18n`, text in `i18n/en.ts` | Strings left inline are the ones a translation can never reach; `{name}` placeholders and plural objects keep word order and grammar out of the code |
 | Inlining the logo artwork | `MurmerLogo.svelte` | It reads the brand tokens and switches with the theme itself |
 | Touching the WebSocket directly | `chat.on(type, cb)` / `chat.off` | The chat store owns the socket and its per-server reset, and the chat page reconnects it |
-| A hand-written permission check | `has_permission` / `can_view_channel` in `ws/helpers.rs` | One enforcement point, and private channels change the answer |
+| A hand-written permission check | `has_permission` / `can_view_channel` in `ws/access.rs` | One enforcement point, and private channels change the answer |
 | `conn.prepare` | `prepare_cached` | Every query shares one connection thread |
 | A raw `ALTER TABLE` | `ensure_column` in `db/mod.rs` | SQLite has no `ADD COLUMN IF NOT EXISTS` |
 | `println!` | `tracing` (`info!`, `warn!`) | Structured logging is what operators actually read |

@@ -8,7 +8,7 @@ use murmer_server::permissions::{
     ADMINISTRATOR, DEFAULT_EVERYONE, MANAGE_CHANNELS, MANAGE_EMOJIS, MANAGE_WIKI, SEND_MESSAGES,
     VIEW_CHANNELS,
 };
-use murmer_server::ws::helpers::{effective_permissions, has_permission, top_position};
+use murmer_server::ws::access::{effective_permissions, has_permission, top_position};
 use murmer_server::{AppState, RoleDef, db};
 
 async fn make_state(admin_token: Option<&str>) -> Arc<AppState> {

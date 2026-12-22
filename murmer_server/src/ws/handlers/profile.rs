@@ -32,7 +32,7 @@
 //! auto-moderation and profanity filter: without that a muted member kept
 //! talking to everyone through their status line.
 
-use crate::ws::{constants::*, errors, helpers::*, validation::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*, validation::*};
 use crate::{AppState, db, permissions};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

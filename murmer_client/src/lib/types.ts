@@ -15,7 +15,7 @@ export interface ReplyInfo {
 /**
  * Where a forwarded message was originally posted. Built by the server from
  * the message it stored, never from the forwarder — see
- * `murmer_server/src/ws/helpers.rs`.
+ * `murmer_server/src/ws/message_body.rs`.
  */
 export interface ForwardInfo {
   /** Id of the original message. */

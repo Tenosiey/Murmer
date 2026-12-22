@@ -11,7 +11,7 @@
 //! `screenshare_session_starts`) and flushed to the database when the
 //! session ends or the connection drops.
 
-use crate::ws::{constants::*, errors, helpers::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*};
 use crate::{AppState, db, db::Stat};
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, stream::SplitSink};
@@ -332,7 +332,7 @@ pub(super) async fn handle_reset_stats(
 }
 
 /// Handle `set-stats-enabled`: the server-wide toggle, restricted to
-/// `STATS_ADMIN_ROLES`. The change is broadcast so every client can update
+/// `MANAGE_SERVER`. The change is broadcast so every client can update
 /// its settings UI immediately.
 pub(super) async fn handle_set_stats_enabled(
     state: &Arc<AppState>,

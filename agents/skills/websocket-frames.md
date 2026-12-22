@@ -28,8 +28,8 @@ reference behind this procedure is [`../../docs/protocol.md`](../../docs/protoco
 1. Add the handler in `murmer_server/src/ws/handlers/<domain>.rs`, or a new
    module if it is a new domain. Register it in the dispatch loop in
    `ws/handlers/mod.rs`.
-2. Validate the payload before acting on it. Reuse the helpers in
-   `ws/validation.rs` and `ws/helpers.rs` rather than hand-rolling checks.
+2. Validate the payload before acting on it. Reuse
+   `ws/validation.rs` and `ws/access.rs` rather than hand-rolling checks.
 3. Gate it with `has_permission`, and where a channel is involved
    `can_view_channel`. If the frame **names its channel**, check that channel
    — never the one the connection happens to have joined. Search and the wiki

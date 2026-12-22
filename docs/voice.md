@@ -331,7 +331,7 @@ grow every one of them again. The channel is created sticky, so on a server
 running the SFU a call goes through it from the first join and neither side
 learns the other's address; without the SFU it is a mesh of two.
 
-What makes it private is `is_call` in `ws/helpers.rs`. Database ids count
+What makes it private is `is_call` in `ws/access.rs`. Database ids count
 up from 1 and call ids down from -1, so the sign alone marks a call, and
 every visibility and permission answer for one comes from its two parties
 and nothing else:

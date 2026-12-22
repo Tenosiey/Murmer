@@ -24,14 +24,16 @@
 //! Forwarding is the odd one out: the copy is made *here*, from the row the
 //! server stored, so that the original author's name on it is not something
 //! the sender could write. The rules it has to clear live in
-//! [`crate::ws::helpers::prepare_forward`], and `docs/features.md` records
+//! [`crate::ws::message_body::prepare_forward`], and `docs/features.md` records
 //! why each refusal exists.
 
 use crate::channel_overrides::ChannelKind;
 use crate::ws::{
+    access::*,
     constants::*,
     errors,
     helpers::*,
+    message_body::*,
     validation::{history_limit, i32_field, is_emoji_shortcode, is_valid_reaction_key},
 };
 use crate::{AppState, db, security};

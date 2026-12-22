@@ -387,7 +387,7 @@ pub struct AppState {
     pub voice_channels: Mutex<HashMap<i32, VoiceChannelState>>,
     /// Direct calls, keyed by their voice channel id, which is always
     /// negative so it can never meet a database row
-    /// (`ws::helpers::is_call`).
+    /// (`ws::access::is_call`).
     pub calls: Mutex<HashMap<i32, Call>>,
     /// All role definitions, keyed by role id. Loaded at startup and mutated
     /// as roles are created/edited/deleted.
@@ -467,7 +467,7 @@ pub struct AppState {
     /// Stamp bumped whenever an input to a channel visibility decision moves:
     /// channel overrides, role definitions or role assignments. Each
     /// connection memoises its own answers in a
-    /// [`VisibilityCache`](ws::helpers::VisibilityCache) and throws the whole
+    /// [`VisibilityCache`](ws::access::VisibilityCache) and throws the whole
     /// table away when this changes, so the fan-out filter stops re-resolving
     /// permissions for every recipient of every channel-scoped frame.
     ///

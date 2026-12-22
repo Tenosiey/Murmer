@@ -10,10 +10,7 @@ this document is the reference behind it.
 
 Every frame is a JSON object with a `type` field naming it. The dispatch loop
 lives in `murmer_server/src/ws/handlers/mod.rs` and routes on that field to a
-handler in `ws/handlers/`, split by domain — auth, messages, channels,
-channel overrides, channel keys, chat settings, DMs, emojis, identity,
-maintenance, moderation, pins, profile, scheduled messages and reminders,
-screenshare, soundboard, stats, uploads, voice defaults and wiki.
+handler in `ws/handlers/`, one file per domain.
 
 On the client, `stores/chat.ts` owns the `WebSocketManager`. Handlers
 register with `chat.on(type, cb)` and must be cleaned up with
@@ -35,8 +32,8 @@ is the first decision when adding a frame.
 Frames that concern one account and nobody else take the direct route even
 when nothing about them is secret: the ban list, the storage report, and the
 `scheduled-messages`/`reminders`/`reminder-due` frames, `poke`, the
-`call-*` frames of a direct call, and the
-`read-marker` that tells an account's other clients where it stopped reading. A broadcast would cost
+`call-*` frames of a direct call, and the `read-marker` that tells an
+account's other clients where it stopped reading. A broadcast would cost
 every connected client a socket write and a parse for a list that is not
 theirs, and — for the queues — would hand them somebody else's.
 
@@ -44,9 +41,9 @@ theirs, and — for the queues — would hand them somebody else's.
 name, then by a unique connection id, so one account signed in twice keeps
 both sessions. The same split decides cleanup on disconnect: presence
 belongs to the account and ends with its last connection, while a voice
-session belongs to the connection that joined it. Mailboxes are bounded (`DIRECT_MAILBOX_CAPACITY`) and **drop
-rather than block**, mirroring what the broadcast channels already do to a
-receiver that falls behind.
+session belongs to the connection that joined it. Mailboxes are bounded
+(`DIRECT_MAILBOX_CAPACITY`) and **drop rather than block**, mirroring what
+the broadcast channels already do to a receiver that falls behind.
 
 WebRTC signaling takes the direct route: `voice-offer`/`-answer`/`-candidate`
 and the three `screenshare-*` equivalents all name their recipient in
@@ -65,9 +62,10 @@ private call and receive their microphone, camera or screen.
 `screenshare-start` and `-stop` stay on the channel broadcast, because they
 announce to a channel rather than to one peer. A start must name the voice
 channel the connection is in; otherwise anyone could post a share into any
-channel. `webcam-start` and `-stop` do the same, and are the *only* frames a camera needs: camera video travels on
-the voice peer connections rather than a mesh of its own, so it has no
-signaling of its own to relay. See [`voice.md`](voice.md).
+channel. `webcam-start` and `-stop` do the same, and are the *only* frames a
+camera needs: camera video travels on the voice peer connections rather than
+a mesh of its own, so it has no signaling of its own to relay. See
+[`voice.md`](voice.md).
 
 A channel on the server's SFU signals with the server instead of a peer, so
 these frames have no `target` and no relay: the server *is* the other end.
@@ -102,7 +100,7 @@ Resolving that answer is not cheap — it locks `channel_overrides`,
 `role_defs`, `user_roles` and `user_keys` and re-applies the override set —
 and it was being redone for every recipient of every channel-scoped frame,
 so each connection memoises its own answers in a `VisibilityCache`
-(`ws/helpers.rs`).
+(`ws/access.rs`).
 
 The memo is only as safe as its invalidation, and a stale one is invisible:
 frames a demoted member should no longer receive simply keep arriving until
@@ -148,7 +146,7 @@ Before any of it, a message larger than `MAX_WS_MESSAGE_BYTES`
 a `serde_json::Value` before its type is known, so the size bound is the
 only thing between a client and an arbitrarily large parse.
 
-Three checks matter, in `ws/helpers.rs` and `ws/handlers/mod.rs`:
+Three checks matter, in `ws/access.rs` and `ws/handlers/`:
 
 - **`claims_own_user`** — a relayed frame must prove it speaks for its
   sender before being routed. Addressing a frame to a `target` narrows *who

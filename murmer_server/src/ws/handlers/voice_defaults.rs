@@ -6,7 +6,7 @@
 //! They are announced to every client after authentication and broadcast on
 //! change so the "create voice channel" dialog can preselect them.
 
-use crate::ws::{errors, helpers::*, validation::*};
+use crate::ws::{access::*, errors, helpers::*, validation::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, stream::SplitSink};

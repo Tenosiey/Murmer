@@ -19,7 +19,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use murmer_server::channel_overrides::{ChannelKind, OverridePair, OverrideSet};
 use murmer_server::permissions::{DEFAULT_EVERYONE, SEND_MESSAGES, VIEW_CHANNELS};
-use murmer_server::ws::helpers::{forwarded_body, may_edit_message, prepare_forward};
+use murmer_server::ws::message_body::{forwarded_body, may_edit_message, prepare_forward};
 use murmer_server::{AppState, RoleDef, db};
 use serde_json::{Value, json};
 

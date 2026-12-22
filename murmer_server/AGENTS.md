@@ -29,7 +29,9 @@ the SQLite database on a named volume.
 | `main.rs` | Axum router, middleware, shared state |
 | `config.rs` | Environment variable parsing and CORS setup |
 | `ws/` | WebSocket handshake and dispatch; `handlers/` split by domain |
-| `ws/helpers.rs` | `has_permission`, `top_position`, `can_view_channel` — the enforcement point |
+| `ws/access.rs` | `has_permission`, `top_position`, `can_view_channel` — the enforcement point |
+| `ws/helpers.rs` | The broadcasts, snapshots and direct mailboxes the handlers share |
+| `ws/message_body.rs` | Building and checking stored messages: replies, forwards, polls, sealed payloads |
 | `db/` | Connection, schema and queries, split by the same domains |
 | `bot/` | REST API for bots — [`BOT_API.md`](BOT_API.md) |
 | `web_client.rs` | Serving `WEB_CLIENT_DIR` under the desktop app's Content-Security-Policy |
@@ -42,6 +44,8 @@ the SQLite database on a named volume.
 | `sfu/` | The embedded SFU (str0m) that carries large voice channels |
 | `metrics.rs` | Process-global operator counters behind the dashboard's Health tab |
 | `permissions.rs` | The permission bitmask — the authority the client mirrors |
+| `channel_overrides.rs` | Per-channel overrides and how they apply to a permission mask |
+| `mentions.rs` | Who a stored message mentions, for the mentions inbox |
 | `profanity.rs` | The word-list filter applied to chat messages |
 | `automod.rs` | Auto-moderation rules: patterns, actions and the matcher |
 

@@ -86,7 +86,7 @@ held for that channel from an earlier visit.
 ## Message forwarding
 
 Server: `ws/handlers/messages.rs::handle_forward_message`,
-`ws/helpers.rs::prepare_forward` / `forwarded_body`. Client:
+`ws/message_body.rs::prepare_forward` / `forwarded_body`. Client:
 `src/lib/chat/forward.ts`.
 
 **A forward into a channel is a copy the server makes.** The client sends a
@@ -143,7 +143,7 @@ protect. See [`security.md`](security.md).
 
 ## Polls
 
-Server: `ws/helpers.rs::parse_poll` / `prepare_poll_vote`,
+Server: `ws/message_body.rs::parse_poll` / `prepare_poll_vote`,
 `ws/handlers/messages.rs::handle_poll_vote`, `db/polls.rs`. Client:
 `/poll` in `src/lib/chat/commands.ts`, `components/chat/PollCard.svelte`.
 
