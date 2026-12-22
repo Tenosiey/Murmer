@@ -108,8 +108,7 @@
         <nav class="settings-tabs" aria-label={t('dashboard.sections')}>
           {#each visibleTabs as tab}
             <button
-              class="tab-btn"
-              class:selected={activeTab === tab.id}
+              class={['tab-btn', { selected: activeTab === tab.id }]}
               aria-pressed={activeTab === tab.id}
               onclick={() => (activeTab = tab.id)}
             >{t(`dashboard.tab.${tab.id}`)}</button>

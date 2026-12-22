@@ -400,7 +400,7 @@
         {/if}
 
         {#if feedback}
-          <div class="feedback" class:error={feedback.kind === 'error'} role="status">
+          <div class={['feedback', { error: feedback.kind === 'error' }]} role="status">
             {feedback.text}
           </div>
         {/if}

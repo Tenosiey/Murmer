@@ -257,8 +257,7 @@
 
 <div class="soundboard">
   <button
-    class="soundboard-button"
-    class:active={open}
+    class={['soundboard-button', { active: open }]}
     onclick={toggle}
     disabled={!inVoice}
     title={t(inVoice ? 'soundboardPanel.soundboard' : 'soundboardPanel.joinVoice')}
@@ -323,7 +322,7 @@
     {:else}
       <div class="sound-grid">
         {#each filtered as sound (sound.id)}
-          <div class="sound-cell" class:muted={isMuted(sound)}>
+          <div class={['sound-cell', { muted: isMuted(sound) }]}>
             <button
               class="sound-btn"
               onclick={() => play(sound)}
@@ -434,7 +433,7 @@
     </div>
 
     {#if feedback}
-      <p class="panel-feedback" class:error={feedback.kind === 'error'}>{feedback.text}</p>
+      <p class={['panel-feedback', { error: feedback.kind === 'error' }]}>{feedback.text}</p>
     {/if}
   </div>
 {/if}

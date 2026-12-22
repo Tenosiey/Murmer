@@ -159,7 +159,7 @@
         <div class="setting-description">{t('overview.waitingForTheServer')}</div>
       {/if}
       {#if identityFeedback}
-        <div class="identity-feedback" class:error={identityFeedback.kind === 'error'}>
+        <div class={['identity-feedback', { error: identityFeedback.kind === 'error' }]}>
           {identityFeedback.text}
         </div>
       {/if}

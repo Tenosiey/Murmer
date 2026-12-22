@@ -227,7 +227,7 @@
         </label>
 
         {#if !voice}
-          <label class="private-toggle" class:disabled={!isPrivate}>
+          <label class={['private-toggle', { disabled: !isPrivate }]}>
             <input
               type="checkbox"
               checked={isEncrypted}
@@ -304,10 +304,14 @@
     {#each STATES as s (s.value)}
       <button
         type="button"
-        class="tri-btn"
-        class:active={active === s.value}
-        class:allow={s.value === 'allow'}
-        class:deny={s.value === 'deny'}
+        class={[
+          'tri-btn',
+          {
+            active: active === s.value,
+            allow: s.value === 'allow',
+            deny: s.value === 'deny'
+          }
+        ]}
         onclick={() => setState(target, flag, s.value)}
         aria-label={s.value}
       >{s.label}</button>

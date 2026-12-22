@@ -32,8 +32,7 @@
     {const voters = $derived(poll.votes[i] ?? [])}
     <button
       type="button"
-      class="poll-option"
-      class:chosen={mine === i}
+      class={['poll-option', { chosen: mine === i }]}
       aria-pressed={mine === i}
       title={voters.length ? voters.map((v) => $displayNames(v)).join(', ') : t('pollCard.noVotes')}
       onclick={() => chat.votePoll(messageId, mine === i ? null : i)}

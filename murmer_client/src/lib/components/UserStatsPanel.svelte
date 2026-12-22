@@ -151,7 +151,7 @@
     <span class="favorites-label">{t('statsPanel.achievements')}</span>
     <ul class="achievement-list">
       {#each achievements as entry (entry.def.id)}
-        <li class="achievement" class:unlocked={entry.tierIndex >= 0}>
+        <li class={['achievement', { unlocked: entry.tierIndex >= 0 }]}>
           <span class="achievement-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d={ICON_PATHS[entry.def.icon]}></path>

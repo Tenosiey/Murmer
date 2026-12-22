@@ -103,14 +103,12 @@
       <span class="setting-label" id="theme-mode-label">{t('appearance.theme')}</span>
       <div class="mode-toggle" role="group" aria-labelledby="theme-mode-label">
         <button
-          class="btn mode-btn"
-          class:selected={$theme === 'dark'}
+          class={['btn mode-btn', { selected: $theme === 'dark' }]}
           aria-pressed={$theme === 'dark'}
           onclick={() => theme.set('dark')}
         >{t('appearance.dark')}</button>
         <button
-          class="btn mode-btn"
-          class:selected={$theme === 'light'}
+          class={['btn mode-btn', { selected: $theme === 'light' }]}
           aria-pressed={$theme === 'light'}
           onclick={() => theme.set('light')}
         >{t('appearance.light')}</button>
@@ -129,8 +127,12 @@
           <div class="swatch-grid">
             {#each ACCENT_PRESETS as preset}
               <button
-                class="swatch"
-                class:selected={$accent?.hue === preset.hue && $accent?.saturation === preset.saturation}
+                class={[
+                  'swatch',
+                  {
+                    selected: $accent?.hue === preset.hue && $accent?.saturation === preset.saturation
+                  }
+                ]}
                 style={`background: hsl(${preset.hue} ${preset.saturation}% 50%);`}
                 title={preset.name}
                 aria-label={t('appearance.useColor', { name: preset.name })}
@@ -141,8 +143,7 @@
           <label class="field hex-field">
             <span>{t('appearance.hexField')}</span>
             <input
-              class="hex-input"
-              class:invalid={hexInvalid}
+              class={['hex-input', { invalid: hexInvalid }]}
               type="text"
               maxlength="20"
               spellcheck="false"

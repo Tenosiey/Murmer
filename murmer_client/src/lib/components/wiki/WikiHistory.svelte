@@ -206,9 +206,13 @@
         {#each revisions as revision (revision.revision)}
           <li>
             <button
-              class="revision"
-              class:active={revision.revision === selected}
-              class:base={revision.revision === baseRevision}
+              class={[
+                'revision',
+                {
+                  active: revision.revision === selected,
+                  base: revision.revision === baseRevision
+                }
+              ]}
               onclick={() => selectRevision(revision.revision)}
             >
               <span class="revision-line">

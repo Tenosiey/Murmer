@@ -99,12 +99,12 @@
 
 <div class="meter">
   <div class="meter-track">
-    <div class="meter-fill" class:speaking style="width: {levelPercent}%"></div>
+    <div class={['meter-fill', { speaking }]} style="width: {levelPercent}%"></div>
     {#if marker !== undefined}
-      <div class="meter-threshold" class:automatic style="left: {thresholdPercent}%"></div>
+      <div class={['meter-threshold', { automatic }]} style="left: {thresholdPercent}%"></div>
     {/if}
   </div>
-  <span class="meter-status" class:failed>
+  <span class={['meter-status', { failed }]}>
     {#if failed}
       {t('micMeter.unavailable')}
     {:else if marker === undefined}

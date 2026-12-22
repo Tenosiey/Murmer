@@ -272,8 +272,7 @@
     <div class="backup-panel">
       <div class="restore-tabs" role="tablist" aria-label={t('backup.restoreFrom')}>
         <button
-          class="btn btn-ghost"
-          class:selected={restoreSource === 'file'}
+          class={['btn btn-ghost', { selected: restoreSource === 'file' }]}
           role="tab"
           aria-selected={restoreSource === 'file'}
           onclick={() => ((restoreSource = 'file'), (error = ''))}
@@ -281,8 +280,7 @@
           {t('backup.recoveryFile')}
         </button>
         <button
-          class="btn btn-ghost"
-          class:selected={restoreSource === 'phrase'}
+          class={['btn btn-ghost', { selected: restoreSource === 'phrase' }]}
           role="tab"
           aria-selected={restoreSource === 'phrase'}
           onclick={() => ((restoreSource = 'phrase'), (error = ''))}

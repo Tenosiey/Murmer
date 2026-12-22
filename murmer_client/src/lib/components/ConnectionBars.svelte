@@ -28,11 +28,10 @@
   );
 </script>
 
-<div class="bars" class:reconnecting aria-label={label} title={reconnecting ? t('indicator.reconnectingTitle') : t('indicator.bars', { strength })}>
+<div class={['bars', { reconnecting }]} aria-label={label} title={reconnecting ? t('indicator.reconnectingTitle') : t('indicator.bars', { strength })}>
   {#each bars as n}
     <div
-      class="bar bar-{getBarColor(n, strength)}"
-      class:active={!reconnecting && strength >= n}
+      class={[`bar bar-${getBarColor(n, strength)}`, { active: !reconnecting && strength >= n }]}
       style="height: {n * 3.5}px; transition-delay: {n * 30}ms"
     ></div>
   {/each}

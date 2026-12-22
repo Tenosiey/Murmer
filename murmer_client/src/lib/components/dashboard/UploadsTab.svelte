@@ -152,7 +152,7 @@
         >{t('uploads.saveChanges')}</button>
       </div>
       {#if uploadFeedback}
-        <div class="identity-feedback" class:error={uploadFeedback.kind === 'error'}>
+        <div class={['identity-feedback', { error: uploadFeedback.kind === 'error' }]}>
           {uploadFeedback.text}
         </div>
       {/if}

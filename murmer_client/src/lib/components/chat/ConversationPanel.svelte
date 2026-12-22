@@ -156,7 +156,7 @@
     {#each messages as msg (msg.id)}
       {const imageUrl = $derived(serverFileUrl(msg.image, httpBase))}
       {const attachmentUrl = $derived(msg.attachment ? serverFileUrl(msg.attachment.url, httpBase) : null)}
-      <div class="entry" class:emphasized={emphasize(msg)}>
+      <div class={['entry', { emphasized: emphasize(msg) }]}>
         <div class="entry-meta">
           <UserAvatar name={(kind === 'dm' ? msg.from : msg.user) ?? '?'} size="sm" />
           <span class="username">{$displayNames((kind === 'dm' ? msg.from : msg.user) ?? '?')}</span>

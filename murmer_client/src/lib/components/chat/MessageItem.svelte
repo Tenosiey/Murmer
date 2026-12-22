@@ -142,7 +142,7 @@
 </script>
 
 {#if blocked && !revealBlocked}
-<div class="message blocked-message" data-message-id={messageId ?? undefined} class:highlighted>
+<div class={['message blocked-message', { highlighted }]} data-message-id={messageId ?? undefined}>
   <span class="gutter" aria-hidden="true"></span>
   <span class="blocked-note">
     {t('messageItem.messageFromABlocked')}
@@ -153,10 +153,8 @@
 </div>
 {:else}
 <div
-  class="message"
-  class:continuation
+  class={['message', { continuation, highlighted }]}
   data-message-id={messageId ?? undefined}
-  class:highlighted
 >
   <div class="gutter">
     {#if !continuation}
@@ -247,7 +245,7 @@
         </span>
       {/if}
       {#if message.text && !textIsOnlyGif}
-        <span class="markdown" class:emoji-only={emojiOnly}>
+        <span class={['markdown', { 'emoji-only': emojiOnly }]}>
           {@html emojifyHtml(renderMarkdown(message.text), $customEmojis, httpBase)}
         </span>
       {/if}
@@ -312,8 +310,7 @@
         {#each reactions as reaction (reaction.emoji)}
           {const customEmoji = $derived(shortcodeToEmoji(reaction.emoji, $customEmojis))}
           <button
-            class="reaction-chip"
-            class:active={reaction.users.includes($session.user ?? '')}
+            class={['reaction-chip', { active: reaction.users.includes($session.user ?? '') }]}
             onclick={() => onToggleReaction(messageId, reaction.emoji, reaction.users)}
             title={reaction.users.join(', ')}
           >
@@ -388,8 +385,7 @@
       {/if}
       <button
         type="button"
-        class="message-action"
-        class:active={pinned}
+        class={['message-action', { active: pinned }]}
         onclick={() => onTogglePin(message)}
         title={t(pinned ? 'messageItem.unpin' : 'messageItem.pin')}
       >
@@ -398,8 +394,7 @@
       </button>
       <button
         type="button"
-        class="message-action"
-        class:active={saved}
+        class={['message-action', { active: saved }]}
         onclick={() => onToggleSave(message)}
         title={t(saved ? 'messageItem.unsave' : 'messageItem.save')}
       >

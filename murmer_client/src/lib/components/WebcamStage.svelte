@@ -74,7 +74,7 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
-        class:rotated={collapsed}
+        class={{ rotated: collapsed }}
       >
         <polyline points="6 9 12 15 18 9" />
       </svg>
@@ -86,7 +86,7 @@
     <div class="grid">
       {#each tiles as tile (tile.key)}
         {const talking = $derived(Boolean($speakingUsers[tile.userId]) && !micMuted(tile))}
-        <div class="tile" class:talking class:mirrored={tile.isSelf && $mirrorSelfView}>
+        <div class={['tile', { talking, mirrored: tile.isSelf && $mirrorSelfView }]}>
           {#if tile.stream}
             <!-- svelte-ignore a11y_media_has_caption -->
             <!-- Always muted: the voice arrives on the peer's audio element,

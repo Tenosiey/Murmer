@@ -61,8 +61,7 @@
 
 <div class="webcam-controls">
   <button
-    class="webcam-button"
-    class:active={$cameraOn}
+    class={['webcam-button', { active: $cameraOn }]}
     onclick={toggle}
     disabled={!inVoice || busy}
     title={inVoice
@@ -80,8 +79,7 @@
   </button>
 
   <button
-    class="settings-button"
-    class:active={showSettings}
+    class={['settings-button', { active: showSettings }]}
     onclick={openSettings}
     title={t('webcamControls.cameraSettings')}
     aria-label={t('webcamControls.cameraSettings')}
@@ -112,8 +110,7 @@
     <div class="preset-buttons" role="group" aria-label={t('webcamControls.cameraQuality')}>
       {#each CAMERA_QUALITIES as quality (quality)}
         <button
-          class="preset-button"
-          class:selected={$cameraQuality === quality}
+          class={['preset-button', { selected: $cameraQuality === quality }]}
           onclick={() => cameraQuality.set(quality as CameraQuality)}
         >
           {quality}

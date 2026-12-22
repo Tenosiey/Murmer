@@ -107,7 +107,7 @@
           {:else}
             <ul>
               {#each reminders as reminder (reminder.id)}
-                <li class:due={reminder.firedAt !== null}>
+                <li class={{ due: reminder.firedAt !== null }}>
                   <div class="row-main">
                     <span class="row-text">{reminder.text}</span>
                     <span class="row-meta">
@@ -148,7 +148,7 @@
           {:else}
             <ul>
               {#each messages as message (message.id)}
-                <li class:failed={message.failedReason !== null}>
+                <li class={{ failed: message.failedReason !== null }}>
                   <div class="row-main">
                     <span class="row-text">
                       {#if message.text !== null}

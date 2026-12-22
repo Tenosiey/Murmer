@@ -172,7 +172,7 @@
   {/if}
 
   <div class="footer">
-    <span class="byte-counter" class:over={tooLarge}>
+    <span class={['byte-counter', { over: tooLarge }]}>
       {t('wikiEditor.bytes', {
         used: bodyBytes.toLocaleString(),
         max: MAX_BODY_BYTES.toLocaleString()

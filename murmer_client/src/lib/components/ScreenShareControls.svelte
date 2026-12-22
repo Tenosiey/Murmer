@@ -106,8 +106,7 @@
 
 <div class="screenshare-controls">
   <button
-    class="screenshare-button"
-    class:active={$isScreenSharing}
+    class={['screenshare-button', { active: $isScreenSharing }]}
     onclick={toggleScreenShare}
     disabled={!inVoice}
     title={inVoice
@@ -123,8 +122,7 @@
 
   {#if $isScreenSharing}
     <button
-      class="settings-button"
-      class:active={$screenSharePreview}
+      class={['settings-button', { active: $screenSharePreview }]}
       onclick={toggleScreenSharePreview}
       title={t($screenSharePreview ? 'screenShareControls.hidePreviewTooltip' : 'screenShareControls.showPreview')}
       aria-label={t($screenSharePreview ? 'screenShareControls.hidePreview' : 'screenShareControls.showPreview')}
@@ -164,8 +162,7 @@
     <div class="preset-buttons">
       {#each Object.keys(QUALITY_PRESETS) as preset}
         <button
-          class="preset-button"
-          class:selected={!useCustom && selectedPreset === preset}
+          class={['preset-button', { selected: !useCustom && selectedPreset === preset }]}
           onclick={() => applyPreset(preset as QualityPreset)}
         >
           {preset}
