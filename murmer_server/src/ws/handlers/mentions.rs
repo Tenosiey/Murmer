@@ -13,7 +13,7 @@
 
 use crate::channel_overrides::ChannelKind;
 use crate::mentions::is_mention_of;
-use crate::ws::helpers::*;
+use crate::ws::{access::*, helpers::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

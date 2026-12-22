@@ -15,7 +15,8 @@ function persist(key: string, val: number) {
   if (browser) localStorage.setItem(key, String(val));
 }
 
-export const leftSidebarWidth = writable<number>(load(LEFT_KEY, 140));
+// Wide enough for the voice controls and the soundboard, which sit in it.
+export const leftSidebarWidth = writable<number>(load(LEFT_KEY, 240));
 export const rightSidebarWidth = writable<number>(load(RIGHT_KEY, 200));
 
 leftSidebarWidth.subscribe((v) => persist(LEFT_KEY, v));

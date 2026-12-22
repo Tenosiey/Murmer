@@ -22,7 +22,7 @@
   let { size = 32, wordmark = false }: Props = $props();
 </script>
 
-<span class="logo" class:with-wordmark={wordmark}>
+<span class={['logo', { 'with-wordmark': wordmark }]}>
   <svg
     width={size}
     height={size}

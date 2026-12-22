@@ -435,7 +435,7 @@
           </button>
         </div>
         {#if chatFeedback}
-          <div class="identity-feedback" class:error={chatFeedback.kind === 'error'}>
+          <div class={['identity-feedback', { error: chatFeedback.kind === 'error' }]}>
             {chatFeedback.text}
           </div>
         {/if}
@@ -542,7 +542,7 @@
             </span>
           </div>
           {#if automodFeedback}
-            <div class="identity-feedback" class:error={automodFeedback.kind === 'error'}>
+            <div class={['identity-feedback', { error: automodFeedback.kind === 'error' }]}>
               {automodFeedback.text}
             </div>
           {/if}
@@ -578,7 +578,7 @@
         </ul>
       {/if}
       {#if !canManageServer && chatFeedback}
-        <div class="identity-feedback" class:error={chatFeedback.kind === 'error'}>
+        <div class={['identity-feedback', { error: chatFeedback.kind === 'error' }]}>
           {chatFeedback.text}
         </div>
       {/if}

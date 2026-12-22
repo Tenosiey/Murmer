@@ -16,7 +16,7 @@
 //! `dm-deleted` carrying both names. An edit is a fresh sealed payload; a
 //! delete removes the stored ciphertext, which is both sides' copy.
 
-use crate::ws::{constants::*, errors, helpers::*, validation::history_limit};
+use crate::ws::{constants::*, errors, helpers::*, message_body::*, validation::history_limit};
 use crate::{AppState, db, security};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

@@ -272,8 +272,7 @@
     <div class="backup-panel">
       <div class="restore-tabs" role="tablist" aria-label={t('backup.restoreFrom')}>
         <button
-          class="btn btn-ghost"
-          class:selected={restoreSource === 'file'}
+          class={['btn btn-ghost', { selected: restoreSource === 'file' }]}
           role="tab"
           aria-selected={restoreSource === 'file'}
           onclick={() => ((restoreSource = 'file'), (error = ''))}
@@ -281,8 +280,7 @@
           {t('backup.recoveryFile')}
         </button>
         <button
-          class="btn btn-ghost"
-          class:selected={restoreSource === 'phrase'}
+          class={['btn btn-ghost', { selected: restoreSource === 'phrase' }]}
           role="tab"
           aria-selected={restoreSource === 'phrase'}
           onclick={() => ((restoreSource = 'phrase'), (error = ''))}
@@ -351,7 +349,7 @@
     gap: var(--space-2);
     margin-top: var(--space-3);
     padding: var(--space-3);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-surface-outline);
     border-radius: var(--radius-md);
     background: var(--color-surface);
   }
@@ -378,7 +376,7 @@
   }
 
   .restore-tabs .selected {
-    background: var(--color-surface-variant);
+    background: var(--color-surface-raised);
     color: var(--color-on-surface);
   }
 
@@ -398,7 +396,7 @@
     gap: var(--space-2);
     padding: var(--space-1) var(--space-2);
     border-radius: var(--radius-sm);
-    background: var(--color-surface-variant);
+    background: var(--color-surface-raised);
   }
 
   .phrase-index {

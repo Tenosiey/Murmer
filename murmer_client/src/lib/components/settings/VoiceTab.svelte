@@ -182,8 +182,7 @@
         <label class="setting-label" for="ptt-key-button">{t('voice.pttKey')}</label>
         <button
           id="ptt-key-button"
-          class="btn ptt-key-button"
-          class:capturing={capturingPttKey}
+          class={['btn ptt-key-button', { capturing: capturingPttKey }]}
           onclick={capturePttKey}
           disabled={capturingPttKey}
         >

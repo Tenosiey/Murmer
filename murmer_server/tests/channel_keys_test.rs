@@ -11,7 +11,7 @@ use std::{collections::HashMap, sync::Arc};
 
 use murmer_server::channel_overrides::{ChannelKind, OverridePair, OverrideSet};
 use murmer_server::permissions::{DEFAULT_EVERYONE, VIEW_CHANNELS};
-use murmer_server::ws::helpers::channel_members;
+use murmer_server::ws::access::channel_members;
 use murmer_server::{AppState, RoleDef, db};
 
 const CH: i32 = 1;

@@ -24,25 +24,25 @@ describe('remoteAudio without an audio graph', () => {
     volume.set(0.5);
     userVolumes.set({ bob: 0.4 });
     const node = document.createElement('audio');
-    const action = remoteAudio(node, peer());
+    const detach = remoteAudio(peer())(node);
     expect(node.volume).toBeCloseTo(0.2);
-    action.destroy();
+    detach();
   });
 
   it('follows later changes and clamps a boost to 100%', () => {
     const node = document.createElement('audio');
-    const action = remoteAudio(node, peer());
+    const detach = remoteAudio(peer())(node);
     volume.set(0.5);
     userVolumes.set({ bob: 2 });
     expect(node.volume).toBeCloseTo(0.5);
     outputMuted.set(true);
     expect(node.volume).toBe(0);
-    action.destroy();
+    detach();
   });
 
-  it('stops following the stores once destroyed', () => {
+  it('stops following the stores once detached', () => {
     const node = document.createElement('audio');
-    remoteAudio(node, peer()).destroy();
+    remoteAudio(peer())(node)();
     volume.set(0.3);
     expect(node.volume).toBe(1);
   });

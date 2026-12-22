@@ -155,8 +155,7 @@
 {#if open}
   <ul
     bind:this={menuElement}
-    class="menu"
-    class:menu-unclipped={hasSubmenu}
+    class={['menu', { 'menu-unclipped': hasSubmenu }]}
     style="top:{adjustedY}px;left:{adjustedX}px"
     transition:fly={{ y: -8, duration: 180, easing: cubicOut }}
     role="menu"
@@ -165,15 +164,13 @@
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <li
         role="none"
-        class:has-submenu={!!item.children}
+        class={{ 'has-submenu': !!item.children }}
         onmouseenter={() => (item.children ? showSubmenu(index) : closeSubmenu())}
         onmouseleave={() => item.children && scheduleSubmenuClose()}
       >
         <button
           type="button"
-          class="entry"
-          class:entry-danger={item.danger}
-          class:entry-active={openSubmenu === index}
+          class={['entry', { 'entry-danger': item.danger, 'entry-active': openSubmenu === index }]}
           onclick={() => (item.children ? showSubmenu(index) : activate(item))}
           role="menuitem"
           aria-haspopup={item.children ? 'menu' : undefined}
@@ -202,8 +199,7 @@
         {#if item.children && openSubmenu === index}
           <ul
             bind:this={submenuElement}
-            class="menu submenu"
-            class:submenu-flip={submenuFlip}
+            class={['menu submenu', { 'submenu-flip': submenuFlip }]}
             style="top:calc({-submenuShift}px - var(--space-1))"
             role="menu"
           >
@@ -211,8 +207,7 @@
               <li role="none">
                 <button
                   type="button"
-                  class="entry"
-                  class:entry-danger={child.danger}
+                  class={['entry', { 'entry-danger': child.danger }]}
                   onclick={() => activate(child)}
                   role="menuitem"
                   tabindex="0"

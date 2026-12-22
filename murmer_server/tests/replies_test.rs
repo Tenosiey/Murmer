@@ -1,4 +1,4 @@
-use murmer_server::ws::helpers::reply_preview;
+use murmer_server::ws::message_body::reply_preview;
 
 #[test]
 fn short_text_is_untouched() {

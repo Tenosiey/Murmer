@@ -1,5 +1,5 @@
 /**
- * Svelte action that makes an element a drop target for files.
+ * Attachment that makes an element a drop target for files.
  *
  * Only drags carrying files are taken: dragging text or a link across the
  * chat must keep its default behaviour. Enter and leave fire for every child
@@ -19,55 +19,51 @@ function hasFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files');
 }
 
-export function fileDrop(node: HTMLElement, options: FileDropOptions) {
-  let opts = options;
-  let depth = 0;
+export function fileDrop({ onFile, onActiveChange }: FileDropOptions) {
+  return (node: HTMLElement) => {
+    let depth = 0;
 
-  function setDepth(next: number) {
-    const wasActive = depth > 0;
-    depth = next;
-    if (wasActive !== depth > 0) opts.onActiveChange(depth > 0);
-  }
+    function setDepth(next: number) {
+      const wasActive = depth > 0;
+      depth = next;
+      if (wasActive !== depth > 0) onActiveChange(depth > 0);
+    }
 
-  function enter(event: DragEvent) {
-    if (!hasFiles(event)) return;
-    event.preventDefault();
-    setDepth(depth + 1);
-  }
+    function enter(event: DragEvent) {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      setDepth(depth + 1);
+    }
 
-  function over(event: DragEvent) {
-    if (!hasFiles(event)) return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-  }
+    function over(event: DragEvent) {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    }
 
-  function leave(event: DragEvent) {
-    if (!hasFiles(event)) return;
-    setDepth(Math.max(0, depth - 1));
-  }
+    function leave(event: DragEvent) {
+      if (!hasFiles(event)) return;
+      setDepth(Math.max(0, depth - 1));
+    }
 
-  function drop(event: DragEvent) {
-    if (!hasFiles(event)) return;
-    event.preventDefault();
-    setDepth(0);
-    const file = Array.from(event.dataTransfer?.files ?? [])[0];
-    if (file) opts.onFile(file);
-  }
+    function drop(event: DragEvent) {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      setDepth(0);
+      const file = Array.from(event.dataTransfer?.files ?? [])[0];
+      if (file) onFile(file);
+    }
 
-  node.addEventListener('dragenter', enter);
-  node.addEventListener('dragover', over);
-  node.addEventListener('dragleave', leave);
-  node.addEventListener('drop', drop);
+    node.addEventListener('dragenter', enter);
+    node.addEventListener('dragover', over);
+    node.addEventListener('dragleave', leave);
+    node.addEventListener('drop', drop);
 
-  return {
-    update(next: FileDropOptions) {
-      opts = next;
-    },
-    destroy() {
+    return () => {
       node.removeEventListener('dragenter', enter);
       node.removeEventListener('dragover', over);
       node.removeEventListener('dragleave', leave);
       node.removeEventListener('drop', drop);
-    }
+    };
   };
 }

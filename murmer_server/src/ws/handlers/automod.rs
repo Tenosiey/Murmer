@@ -20,7 +20,7 @@ use crate::automod::{
     AutomodRule, DEFAULT_AUTOMOD_MUTE_SECONDS, RuleAction, RuleError, RuleKind, RuleSet,
     normalize_rules,
 };
-use crate::ws::{errors, helpers::*};
+use crate::ws::{access::*, errors, helpers::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use chrono::{Duration as ChronoDuration, Utc};

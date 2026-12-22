@@ -49,7 +49,7 @@ The desktop shell logs to stdout; set `RUST_LOG` to change its verbosity.
 | `src/lib/platform.ts` | `isTauri`/`isWebClient`, the single answer to which shell we are in |
 | `src/lib/invite.ts` | Invite links; the payload rides in the URL fragment |
 | `src-tauri/` | Rust-side glue for native integrations |
-| `test/` | Vitest harness and `server-mirror.test.ts`; unit tests live next to their module |
+| `test/` | Vitest harness and the tests that check the codebase itself (server mirror, design tokens, Tauri versions); unit tests live next to their module |
 
 Two module-level rules that are easy to miss:
 

@@ -80,7 +80,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       class="modal-content"
-      use:modalFocus
+      {@attach modalFocus}
       onclick={(event) => event.stopPropagation()}
       onkeydown={handleKeydown}
       role="document"
@@ -100,14 +100,14 @@
         <section>
           <h3>{t('schedulePanel.reminders')}</h3>
           {#if reminders.length === 0}
-            {@const [before, after] = t('schedulePanel.remindersEmpty').split('{example}')}
+            {const [before, after] = $derived(t('schedulePanel.remindersEmpty').split('{example}'))}
             <p class="empty">
               {before}<code>/remind 15m take a break</code>{after}
             </p>
           {:else}
             <ul>
               {#each reminders as reminder (reminder.id)}
-                <li class:due={reminder.firedAt !== null}>
+                <li class={{ due: reminder.firedAt !== null }}>
                   <div class="row-main">
                     <span class="row-text">{reminder.text}</span>
                     <span class="row-meta">
@@ -141,14 +141,14 @@
         <section>
           <h3>{t('schedulePanel.scheduledMessages')}</h3>
           {#if messages.length === 0}
-            {@const [before, after] = t('schedulePanel.scheduledEmpty').split('{example}')}
+            {const [before, after] = $derived(t('schedulePanel.scheduledEmpty').split('{example}'))}
             <p class="empty">
               {before}<code>/schedule 2h the standup notes are up</code>{after}
             </p>
           {:else}
             <ul>
               {#each messages as message (message.id)}
-                <li class:failed={message.failedReason !== null}>
+                <li class={{ failed: message.failedReason !== null }}>
                   <div class="row-main">
                     <span class="row-text">
                       {#if message.text !== null}

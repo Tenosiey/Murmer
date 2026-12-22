@@ -198,7 +198,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
-      use:modalFocus
+      {@attach modalFocus}
       class="modal-content"
       onclick={(event) => event.stopPropagation()}
       onkeydown={handleKeydown}
@@ -227,7 +227,7 @@
         </label>
 
         {#if !voice}
-          <label class="private-toggle" class:disabled={!isPrivate}>
+          <label class={['private-toggle', { disabled: !isPrivate }]}>
             <input
               type="checkbox"
               checked={isEncrypted}
@@ -248,9 +248,9 @@
                   {#if keyState?.locked}
                     {t('channelPermissionsModal.keyLocked')}
                   {:else if keyFingerprint}
-                    {@const [before, after] = t('channelPermissionsModal.keyFingerprint', {
+                    {const [before, after] = $derived(t('channelPermissionsModal.keyFingerprint', {
                       epoch: keyState?.epoch ?? ''
-                    }).split('{fingerprint}')}
+                    }).split('{fingerprint}'))}
                     {before}<code>{channelKeyFingerprint(keyFingerprint)}</code>{after}
                   {:else}
                     {t('channelPermissionsModal.keySettingUp')}
@@ -298,16 +298,20 @@
 {/if}
 
 {#snippet triState(target: Target, flag: number)}
-  {@const cur = pairFor(target)}
-  {@const active = overrideState(cur.allow, cur.deny, flag)}
+  {const cur = $derived(pairFor(target))}
+  {const active = $derived(overrideState(cur.allow, cur.deny, flag))}
   <span class="tri" role="group">
     {#each STATES as s (s.value)}
       <button
         type="button"
-        class="tri-btn"
-        class:active={active === s.value}
-        class:allow={s.value === 'allow'}
-        class:deny={s.value === 'deny'}
+        class={[
+          'tri-btn',
+          {
+            active: active === s.value,
+            allow: s.value === 'allow',
+            deny: s.value === 'deny'
+          }
+        ]}
         onclick={() => setState(target, flag, s.value)}
         aria-label={s.value}
       >{s.label}</button>
@@ -413,7 +417,7 @@
 
   .key-status code {
     font-family: var(--font-mono);
-    color: var(--color-text);
+    color: var(--color-on-surface);
   }
 
   .key-warning {

@@ -42,7 +42,8 @@
 </script>
 
 {#if src}
-  <!-- svelte-ignore a11y_media_has_caption -->
+  <!-- Autoplay is the click on the play button below, not a surprise. -->
+  <!-- svelte-ignore a11y_media_has_caption, a11y_autoplay -->
   <audio class="audio-player" controls autoplay {src} aria-label={name}></audio>
 {:else}
   <button type="button" class="btn audio-load" onclick={load} disabled={loading}>

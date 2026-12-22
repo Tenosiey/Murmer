@@ -176,3 +176,18 @@ async fn an_unknown_status_in_presence_falls_back_to_online() {
         .until(|f| f["type"] == "online-users" && online(f).contains(&"bob"))
         .await;
 }
+
+/// The lists are read out of hash sets, so without a sort every member would
+/// see the others in an order that changes with each server start.
+#[tokio::test]
+async fn the_member_lists_are_ordered_by_name() {
+    let state = Arc::new(AppState::new(db::init(":memory:").await.expect("db")));
+    for name in ["dora", "Carl", "bob", "Alice"] {
+        state.users.lock().await.insert(name.to_string());
+        state.known_users.lock().await.insert(name.to_string());
+    }
+    let expected = ["Alice", "bob", "Carl", "dora"];
+    let (online, all) = murmer_server::ws::helpers::get_user_lists(&state).await;
+    assert_eq!(online, expected);
+    assert_eq!(all, expected);
+}

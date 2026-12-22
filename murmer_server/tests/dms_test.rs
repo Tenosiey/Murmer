@@ -1,7 +1,7 @@
 use base64::{Engine as _, engine::general_purpose};
 use murmer_server::Route;
 use murmer_server::db::{self, DbCall};
-use murmer_server::ws::helpers::{SealedPayloadError, validate_sealed_payload};
+use murmer_server::ws::message_body::{SealedPayloadError, validate_sealed_payload};
 use serde_json::{Value, json};
 
 /// Whether the socket loop would forward this DM frame to `user`.

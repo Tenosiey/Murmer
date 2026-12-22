@@ -250,8 +250,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
-  class="window"
-  class:compact
+  class={['window', { compact }]}
   style="left: {geometry.x}px; top: {geometry.y}px; width: {geometry.width}px; height: {geometry.height}px; z-index: {geometry.z};"
   aria-label={isSelf
     ? t('screenShareWindow.selfPreview')

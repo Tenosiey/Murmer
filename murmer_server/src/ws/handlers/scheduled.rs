@@ -26,7 +26,7 @@
 //!   account, so every frame here leaves through that user's direct mailbox.
 
 use crate::channel_overrides::ChannelKind;
-use crate::ws::{constants::*, errors, helpers::*, validation::i32_field};
+use crate::ws::{access::*, constants::*, errors, helpers::*, validation::i32_field};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use chrono::{DateTime, Duration as ChronoDuration, Utc};

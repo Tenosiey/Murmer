@@ -13,7 +13,7 @@ use murmer_server::channel_overrides::{ChannelKind, OverridePair, OverrideSet};
 use murmer_server::permissions::{DEFAULT_EVERYONE, SEND_MESSAGES, VIEW_CHANNELS};
 use murmer_server::ws::constants::{MAX_POLL_OPTION_LENGTH, MAX_POLL_OPTIONS};
 use murmer_server::ws::errors;
-use murmer_server::ws::helpers::{parse_poll, prepare_forward, prepare_poll_vote};
+use murmer_server::ws::message_body::{parse_poll, prepare_forward, prepare_poll_vote};
 use murmer_server::{AppState, RoleDef, db};
 use serde_json::{Value, json};
 

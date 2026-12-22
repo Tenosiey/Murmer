@@ -87,7 +87,7 @@
         >{t('screenshareTab.saveChanges')}</button>
       </div>
       {#if screenShareFeedback}
-        <div class="identity-feedback" class:error={screenShareFeedback.kind === 'error'}>
+        <div class={['identity-feedback', { error: screenShareFeedback.kind === 'error' }]}>
           {screenShareFeedback.text}
         </div>
       {/if}

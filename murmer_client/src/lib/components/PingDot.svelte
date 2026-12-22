@@ -29,8 +29,7 @@
 </script>
 
 <span
-  class="ping ping-{status} ping-{size}"
-  class:ping-pulse={pulse && status !== 'unknown'}
+  class={[`ping ping-${status} ping-${size}`, { 'ping-pulse': pulse && status !== 'unknown' }]}
   style="width: {sizeMap[size]}; height: {sizeMap[size]}"
   title={label}
   aria-label={label}

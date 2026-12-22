@@ -156,7 +156,7 @@
         id={`${listId}-${index}`}
         role="option"
         aria-selected={index === activeIndex}
-        class:active={index === activeIndex}
+        class={{ active: index === activeIndex }}
         onmousedown={(event) => {
           event.preventDefault();
           void pick(candidate);

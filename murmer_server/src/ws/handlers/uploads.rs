@@ -8,7 +8,7 @@
 //! checked server-side against the role map.
 
 use crate::upload::{MAX_CONFIGURABLE_FILE_SIZE, MIN_CONFIGURABLE_FILE_SIZE, is_known_category};
-use crate::ws::{errors, helpers::*};
+use crate::ws::{access::*, errors, helpers::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use futures::{SinkExt, stream::SplitSink};

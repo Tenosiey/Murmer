@@ -107,7 +107,7 @@
         </ul>
       {/if}
       {#if auditFeedback}
-        <div class="identity-feedback" class:error={auditFeedback.kind === 'error'}>
+        <div class={['identity-feedback', { error: auditFeedback.kind === 'error' }]}>
           {auditFeedback.text}
         </div>
       {/if}

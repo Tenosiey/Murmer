@@ -201,7 +201,7 @@
                       <span class="search-result-time">{formatSearchTimestamp(result)}</span>
                     </span>
                     {#if result.ephemeral}
-                      {@const info = ephemeralInfo(result, now)}
+                      {const info = $derived(ephemeralInfo(result, now))}
                       {#if info}
                         <span class="search-result-ephemeral">{info.label}</span>
                       {/if}

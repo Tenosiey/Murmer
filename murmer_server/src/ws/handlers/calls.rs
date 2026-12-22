@@ -6,7 +6,7 @@
 //! a negative id, which both clients then join with `voice-join` like any
 //! other. That is what lets the mesh, the SFU, cameras, screen shares,
 //! mutes and connection repair all work in a call without a line of their
-//! own. What keeps it a *private* call lives in `helpers.rs`: `is_call`
+//! own. What keeps it a *private* call lives in `access.rs`: `is_call`
 //! makes the channel invisible to everyone but its two parties —
 //! administrators included — and keeps it out of every channel list.
 //!
@@ -31,7 +31,7 @@ use crate::{Call, VoiceChannelState, VoiceMode};
 use std::sync::atomic::{AtomicI32, Ordering};
 
 /// Call ids count down from -1, so they can never meet a database row (see
-/// `helpers::is_call`).
+/// `access::is_call`).
 static NEXT_CALL_ID: AtomicI32 = AtomicI32::new(-1);
 
 /// Handle `call-start`: ring `target`. Anyone authenticated may call anyone

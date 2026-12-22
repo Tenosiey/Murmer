@@ -6,7 +6,7 @@
 //! requester's role is known. The server re-validates the uploaded file
 //! before registering it, so the open upload endpoint grants no extra power.
 
-use crate::ws::{constants::*, errors, helpers::*, validation::*};
+use crate::ws::{access::*, constants::*, errors, helpers::*, validation::*};
 use crate::{AppState, db};
 use axum::extract::ws::{Message, WebSocket};
 use futures::stream::SplitSink;

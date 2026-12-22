@@ -110,7 +110,7 @@
                   <td>{fmtMs(stats.ping)}</td>
                   <td>{fmtMs(stats.voiceRtt)}</td>
                   <td>{fmtMs(stats.voiceJitter)}</td>
-                  <td class:loss-warn={stats.voiceLoss !== null && stats.voiceLoss >= 2}
+                  <td class={{ 'loss-warn': stats.voiceLoss !== null && stats.voiceLoss >= 2 }}
                     >{fmtPct(stats.voiceLoss)}</td>
                   <td class="age-cell">{fmtAge(stats.ageSeconds)}</td>
                 </tr>

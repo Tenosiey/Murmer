@@ -26,7 +26,6 @@ export const MAX_EMOJI_FILE_BYTES = 512 * 1024;
 export const MIN_SOUND_NAME_LEN = 2;
 export const MAX_SOUND_NAME_LEN = 32;
 export const MAX_SOUND_FILE_BYTES = 1024 * 1024;
-export const MAX_SOUNDBOARD_SOUNDS = 100;
 export const SOUND_EXTENSIONS = ['mp3', 'wav', 'ogg', 'm4a', 'opus'];
 export const SOUND_ACCEPT = SOUND_EXTENSIONS.map((ext) => `.${ext}`).join(',');
 /** Playback cooldown per user, mirrored from the server for the UI hint. */
@@ -159,8 +158,6 @@ export const MAX_EPHEMERAL_SECONDS = 86_400;
    to keep the picker from offering a time that would only bounce back. */
 export const MIN_SCHEDULE_LEAD_SECONDS = 30;
 export const MAX_SCHEDULE_AHEAD_SECONDS = 365 * 24 * 60 * 60;
-export const MAX_SCHEDULED_MESSAGES_PER_USER = 25;
-export const MAX_REMINDERS_PER_USER = 50;
 export const MAX_REMINDER_TEXT_LENGTH = 500;
 
 export const VOICE_QUALITY_PRESETS: Array<{

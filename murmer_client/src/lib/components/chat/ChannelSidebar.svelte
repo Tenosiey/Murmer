@@ -388,8 +388,7 @@
   {#each categoryGroups as group (groupKey(group))}
     {#if isGroupVisible(group, draggedChannel)}
       <div
-        class="category-group"
-        class:drop-target={dragOverKey === groupKey(group)}
+        class={['category-group', { 'drop-target': dragOverKey === groupKey(group) }]}
         role="group"
         aria-label={group.category?.name ?? t('channelSidebar.uncategorized')}
         ondragover={(e) => handleGroupDragOver(e, group)}
@@ -397,14 +396,18 @@
         ondrop={(e) => handleGroupDrop(e, group)}
       >
         {#if group.category}
-          {@const category = group.category}
+          {const category = $derived(group.category)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
           <h3
-            class="section category-header"
-            class:dragging={draggedCategoryId === category.id}
-            class:drop-before={categoryDropTarget?.id === category.id && !categoryDropTarget.after}
-            class:drop-after={categoryDropTarget?.id === category.id && categoryDropTarget.after}
+            class={[
+              'section category-header',
+              {
+                dragging: draggedCategoryId === category.id,
+                'drop-before': categoryDropTarget?.id === category.id && !categoryDropTarget.after,
+                'drop-after': categoryDropTarget?.id === category.id && categoryDropTarget.after
+              }
+            ]}
             role="button"
             tabindex="0"
             draggable="true"
@@ -416,7 +419,7 @@
             onclick={() => toggleCategory(category.id)}
             oncontextmenu={(e) => onOpenCategoryMenu(e, category)}
           >
-            <span class="category-chevron" class:collapsed={collapsedCategories.has(category.id)}>&#9662;</span>
+            <span class={['category-chevron', { collapsed: collapsedCategories.has(category.id) }]}>&#9662;</span>
             {category.name}
           </h3>
         {:else}
@@ -430,11 +433,13 @@
         {#if !group.category || !collapsedCategories.has(group.category.id)}
           {#each group.textChannels as ch (ch.id)}
             <button
-              class:active={ch.id === currentChatChannelId}
-              class:unread={ch.id !== currentChatChannelId && ($unread[ch.id]?.count ?? 0) > 0}
-              class:dragging={draggedChannel?.id === ch.id && !draggedChannel.voice}
-              class:drop-before={channelDropTarget?.id === ch.id && !channelDropTarget.voice && !channelDropTarget.after}
-              class:drop-after={channelDropTarget?.id === ch.id && !channelDropTarget.voice && channelDropTarget.after}
+              class={{
+                active: ch.id === currentChatChannelId,
+                unread: ch.id !== currentChatChannelId && ($unread[ch.id]?.count ?? 0) > 0,
+                dragging: draggedChannel?.id === ch.id && !draggedChannel.voice,
+                'drop-before': channelDropTarget?.id === ch.id && !channelDropTarget.voice && !channelDropTarget.after,
+                'drop-after': channelDropTarget?.id === ch.id && !channelDropTarget.voice && channelDropTarget.after
+              }}
               draggable="true"
               ondragstart={(e) => handleChannelDragStart(e, ch, false)}
               ondragend={handleChannelDragEnd}
@@ -462,8 +467,7 @@
               {/if}
               {#if ch.id !== currentChatChannelId && ($unread[ch.id]?.count ?? 0) > 0}
                 <span
-                  class="unread-badge"
-                  class:mention={($unread[ch.id]?.mentions ?? 0) > 0}
+                  class={['unread-badge', { mention: ($unread[ch.id]?.mentions ?? 0) > 0 }]}
                   title={t('channelSidebar.unread', { count: $unread[ch.id].count })}
                 >
                   {$unread[ch.id].count > 99 ? '99+' : $unread[ch.id].count}
@@ -477,11 +481,15 @@
             {/if}
           {/if}
           {#each orderVoiceChannels(group.voiceChannels) as row (row.channel.id)}
-            {@const ch = row.channel}
+            {const ch = $derived(row.channel)}
             <div
-              class="voice-group"
-              class:breakout={row.room}
-              class:member-drop-target={memberDropTarget === ch.id}
+              class={[
+                'voice-group',
+                {
+                  breakout: row.room,
+                  'member-drop-target': memberDropTarget === ch.id
+                }
+              ]}
               role="group"
               aria-label={ch.name}
               ondragover={(e) => handleMemberDragOver(e, ch.id)}
@@ -489,9 +497,11 @@
               ondrop={(e) => handleMemberDrop(e, ch.id)}
             >
               <button
-                class:dragging={draggedChannel?.id === ch.id && draggedChannel.voice}
-                class:drop-before={channelDropTarget?.id === ch.id && channelDropTarget.voice && !channelDropTarget.after}
-                class:drop-after={channelDropTarget?.id === ch.id && channelDropTarget.voice && channelDropTarget.after}
+                class={{
+                  dragging: draggedChannel?.id === ch.id && draggedChannel.voice,
+                  'drop-before': channelDropTarget?.id === ch.id && channelDropTarget.voice && !channelDropTarget.after,
+                  'drop-after': channelDropTarget?.id === ch.id && channelDropTarget.voice && channelDropTarget.after
+                }}
                 draggable={!row.room}
                 ondragstart={(e) => handleChannelDragStart(e, ch, true)}
                 ondragend={handleChannelDragEnd}
@@ -521,25 +531,27 @@
                 {/if}
               </button>
               {#if $voiceUsers[ch.id]?.length}
-                {@const queue = handQueue($voiceHands, ch.id)}
+                {const queue = $derived(handQueue($voiceHands, ch.id))}
                 <ul class="voice-user-list">
                   {#each $voiceUsers[ch.id] as user}
-                    {@const mute =
-                      user === $session.user
+                    {const mute =
+                      $derived(user === $session.user
                         ? { micMuted: $microphoneMuted, outputMuted: $outputMuted }
-                        : ($voiceMuteStates[user] ?? { micMuted: false, outputMuted: false })}
-                    {@const talking = Boolean($speakingUsers[user]) && !mute.micMuted}
-                    {@const movable = canMoveMembers && user !== $session.user}
+                        : ($voiceMuteStates[user] ?? { micMuted: false, outputMuted: false }))}
+                    {const talking = $derived(Boolean($speakingUsers[user]) && !mute.micMuted)}
+                    {const movable = $derived(canMoveMembers && user !== $session.user)}
                     <li
                       draggable={movable}
-                      class:dragging={draggedMember?.user === user}
+                      class={{
+                        dragging: draggedMember?.user === user,
+                        clickable: user !== $session.user,
+                        talking
+                      }}
                       ondragstart={(e) => movable && handleMemberDragStart(e, user, ch.id)}
                       ondragend={handleMemberDragEnd}
                       oncontextmenu={(e) => user !== $session.user && onOpenUserVolumeMenu(e, user)}
-                      class:clickable={user !== $session.user}
-                      class:talking
                     >
-                      <span class="status voice" class:talking></span>
+                      <span class={['status voice', { talking }]}></span>
                       <span
                         class="username"
                         style={$roles[user]?.color ? `color: ${$roles[user].color}` : ''}
@@ -570,7 +582,7 @@
                         </span>
                       {/if}
                       {#if queue.includes(user)}
-                        {@const place = queue.indexOf(user) + 1}
+                        {const place = $derived(queue.indexOf(user) + 1)}
                         <span
                           class="hand-raised"
                           title={t('channelSidebar.handRaisedTooltip', { place })}
@@ -581,18 +593,22 @@
                         </span>
                       {/if}
                       {#if $activeScreenShares[ch.id]?.includes(user)}
-                        {@const isOwnShare = user === $session.user}
-                        {@const watching = $watchedScreenShares.includes(user)}
-                        {@const selfLabel = $screenSharePreview
+                        {const isOwnShare = $derived(user === $session.user)}
+                        {const watching = $derived($watchedScreenShares.includes(user))}
+                        {const selfLabel = $derived($screenSharePreview
                           ? t('channelSidebar.hidePreview')
-                          : t('channelSidebar.showPreview')}
-                        {@const peerLabel = watching
+                          : t('channelSidebar.showPreview'))}
+                        {const peerLabel = $derived(watching
                           ? t('channelSidebar.stopWatching', { name: $displayNames(user) })
-                          : t('channelSidebar.watch', { name: $displayNames(user) })}
+                          : t('channelSidebar.watch', { name: $displayNames(user) }))}
                         <button
-                          class="screenshare-indicator"
-                          class:muted={isOwnShare && !$screenSharePreview}
-                          class:watching={!isOwnShare && watching}
+                          class={[
+                            'screenshare-indicator',
+                            {
+                              muted: isOwnShare && !$screenSharePreview,
+                              watching: !isOwnShare && watching
+                            }
+                          ]}
                           onclick={() => onViewScreenShare(user)}
                           title={isOwnShare ? selfLabel : peerLabel}
                           aria-label={isOwnShare ? selfLabel : peerLabel}
@@ -655,13 +671,18 @@
           </button>
         {/if}
         <button
-          class="voice-control-btn mute"
-          class:muted={inVoice && $microphoneMuted}
-          class:active={inVoice &&
-            $voiceMode !== 'ptt' &&
-            Boolean($session.user && $speakingUsers[$session.user])}
-          class:ptt-active={inVoice && $voiceMode === 'ptt' && $isPttActive}
-          class:disabled={!inVoice || !$canSpeak}
+          class={[
+            'voice-control-btn mute',
+            {
+              muted: inVoice && $microphoneMuted,
+              active:
+                inVoice &&
+                $voiceMode !== 'ptt' &&
+                Boolean($session.user && $speakingUsers[$session.user]),
+              'ptt-active': inVoice && $voiceMode === 'ptt' && $isPttActive,
+              disabled: !inVoice || !$canSpeak
+            }
+          ]}
           onclick={onToggleMicrophone}
           disabled={!inVoice || !$canSpeak}
           title={t(
@@ -700,9 +721,7 @@
           </span>
         </button>
         <button
-          class="voice-control-btn mute"
-          class:muted={inVoice && $outputMuted}
-          class:disabled={!inVoice}
+          class={['voice-control-btn mute', { muted: inVoice && $outputMuted, disabled: !inVoice }]}
           onclick={onToggleOutput}
           disabled={!inVoice}
           title={t(
@@ -723,10 +742,9 @@
           <span class="btn-text">{t(!inVoice ? 'channelSidebar.speaker' : $outputMuted ? 'channelSidebar.unmuteOut' : 'channelSidebar.muteOut')}</span>
         </button>
         {#if inVoice && currentVoiceChannelId !== null}
-          {@const channelId = currentVoiceChannelId}
+          {const channelId = $derived(currentVoiceChannelId)}
           <button
-            class="voice-control-btn hand"
-            class:raised={handRaised}
+            class={['voice-control-btn hand', { raised: handRaised }]}
             onclick={() => sendHand(channelId, !handRaised)}
             aria-pressed={handRaised}
             title={t(handRaised ? 'channelSidebar.lowerHandTooltip' : 'channelSidebar.raiseHandTooltip')}

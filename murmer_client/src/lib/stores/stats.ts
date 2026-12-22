@@ -10,7 +10,7 @@ import type { Message } from '../types';
  * The server only records stats when both the server-wide toggle (set by
  * Owners/Admins) and the user's own opt-in are enabled. This store mirrors
  * that configuration (`statsConfig`) and holds the most recently fetched
- * stats snapshot (`userStats`).
+ * stats snapshot (`statsSnapshot`).
  */
 
 export interface StatsConfig {
