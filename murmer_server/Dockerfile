@@ -24,14 +24,14 @@ RUN cargo build --release --locked
 # The web client rides along in every image so an operator can turn it on
 # with one setting (WEB_CLIENT_DIR=/app/web) instead of installing Bun and
 # building it themselves. Unset, the server never reads the directory.
-FROM docker.io/oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS web
+FROM docker.io/oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS web
 WORKDIR /app
 COPY murmer_client/package.json murmer_client/bun.lock ./
 RUN bun install --frozen-lockfile
 COPY murmer_client ./
 RUN bun run build
 
-FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM docker.io/library/debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 LABEL org.opencontainers.image.source="https://github.com/Tenosiey/Murmer"
 LABEL org.opencontainers.image.description="Murmer WebSocket server"
 WORKDIR /app
